@@ -56,7 +56,12 @@ export default function LiveMap({
     mapRef.current = map;
     layerGroupRef.current = group;
 
+    const resizeTimer = setTimeout(() => {
+      map.invalidateSize();
+    }, 150);
+
     return () => {
+      clearTimeout(resizeTimer);
       map.remove();
       mapRef.current = null;
       layerGroupRef.current = null;

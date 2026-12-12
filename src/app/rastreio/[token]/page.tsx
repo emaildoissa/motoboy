@@ -119,7 +119,7 @@ function CustomerTrackingContent() {
       <main className="flex flex-1 flex-col">
         <section
           aria-label="Mapa de rastreio ao vivo"
-          className="relative min-h-[20rem] flex-1"
+          className="relative h-[52dvh] min-h-[20rem] w-full"
         >
           <h2 className="sr-only">Localização do entregador</h2>
           <MapWrapper

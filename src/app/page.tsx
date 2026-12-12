@@ -668,7 +668,7 @@ export default function StoreDashboardPage() {
           {/* MAPA AO VIVO */}
           <section
             aria-label="Mapa ao vivo da frota"
-            className="relative min-h-[24rem] overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] lg:min-h-[38rem]"
+            className="relative h-[26rem] overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] lg:h-[38rem]"
           >
             <h2 className="sr-only">Mapa ao vivo</h2>
             <MapWrapper
