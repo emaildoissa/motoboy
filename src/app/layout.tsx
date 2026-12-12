@@ -1,26 +1,28 @@
 import type { Metadata, Viewport } from 'next';
-import { Geist, Geist_Mono } from 'next/font/google';
+import { DM_Sans, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 
-const geistSans = Geist({
+const dmSans = DM_Sans({
   variable: '--font-geist-sans',
   subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
 });
 
-const geistMono = Geist_Mono({
+const jetbrainsMono = JetBrains_Mono({
   variable: '--font-geist-mono',
   subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
 });
 
 export const metadata: Metadata = {
-  title: 'Conclui Motoboy — Torre de Controle & Gestão de Entregas',
+  title: 'Motoboy Express — Torre de Controle & Gestão de Entregas',
   description:
     'Gestão de motoboys em tempo real: fila inteligente, chamada sonora, rastreio ao vivo para loja e cliente e cálculo automático de quilometragem.',
   manifest: '/manifest.json',
 };
 
 export const viewport: Viewport = {
-  themeColor: '#020617',
+  themeColor: '#FFFFFF',
   width: 'device-width',
   initialScale: 1,
 };
@@ -31,10 +33,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pt-BR" className="dark">
+    <html lang="pt-BR">
       <body
         suppressHydrationWarning
-        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-slate-950 text-slate-100`}
+        className={`${dmSans.variable} ${jetbrainsMono.variable} font-sans antialiased bg-[#FAFAFA] text-[#0F172A]`}
       >
         {children}
       </body>

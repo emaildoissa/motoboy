@@ -84,23 +84,23 @@ const STATUS_BADGE: Record<
 > = {
   in_queue: {
     label: 'Na Fila',
-    classes: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
+    classes: 'bg-[#F0FDF4] text-[#16A34A] border-[#BBF7D0]',
   },
   called: {
     label: 'Chamado',
-    classes: 'bg-amber-500/15 text-amber-300 border-amber-500/40 animate-pulse',
+    classes: 'bg-[#FFF7ED] text-[#CA8A04] border-[#FED7AA] animate-pulse',
   },
   delivering: {
     label: 'Em Entrega (Ida)',
-    classes: 'bg-blue-500/15 text-blue-400 border-blue-500/30',
+    classes: 'bg-[#EFF6FF] text-[#2563EB] border-[#BFDBFE]',
   },
   returning: {
     label: 'Retornando',
-    classes: 'bg-purple-500/15 text-purple-300 border-purple-500/30',
+    classes: 'bg-purple-50 text-[#7C3AED] border-purple-200',
   },
   offline: {
     label: 'Offline',
-    classes: 'bg-slate-800 text-slate-400 border-slate-700',
+    classes: 'bg-[#F4F4F5] text-[#52525B] border-[#E4E4E7]',
   },
 };
 
@@ -476,38 +476,38 @@ export default function StoreDashboardPage() {
 
   if (!state) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-300">
+      <div className="flex min-h-screen items-center justify-center bg-[#FAFAFA] text-[#52525B]">
         Carregando Torre de Controle...
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100">
-      {/* TOPBAR PREMIUM */}
-      <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md">
+    <div className="flex min-h-screen flex-col bg-[#FAFAFA] text-[#0F172A]">
+      {/* TOPBAR — ESTILO DOCUFORGE */}
+      <header className="sticky top-0 z-30 border-b border-[#E4E4E7] bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950 shadow-lg shadow-amber-500/20">
-              <Bike className="h-5 w-5 stroke-[2.5]" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#2563EB] text-white shadow-sm">
+              <Bike className="h-5 w-5 stroke-[2.25]" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-base font-bold tracking-tight text-white sm:text-lg">
+                <h1 className="text-base font-bold tracking-tight text-[#0A0A0A] sm:text-lg">
                   {state.settings.store_name}
                 </h1>
                 <span
-                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${
+                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
                     isSupabaseConfigured
-                      ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'
-                      : 'border-amber-500/30 bg-amber-500/10 text-amber-300'
+                      ? 'border-[#BBF7D0] bg-[#F0FDF4] text-[#16A34A]'
+                      : 'border-[#FED7AA] bg-[#FFF7ED] text-[#CA8A04]'
                   }`}
                 >
                   <Radio className="h-3 w-3" />
                   {isSupabaseConfigured ? 'Supabase Ao Vivo' : 'Modo Demo Local'}
                 </span>
               </div>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-[#6B7280]">
                 Torre de Controle • Gestão de Motoboys & Rastreio
               </p>
             </div>
@@ -518,32 +518,32 @@ export default function StoreDashboardPage() {
               href="/motoboy"
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-amber-500/50 hover:text-amber-300"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] shadow-2xs transition hover:border-[#D4D4D8] hover:bg-[#F4F4F5]"
             >
-              <Smartphone className="h-4 w-4 text-amber-400" />
+              <Smartphone className="h-4 w-4 text-[#2563EB]" />
               App do Motoboy (PWA)
-              <ExternalLink className="h-3 w-3 opacity-60" />
+              <ExternalLink className="h-3 w-3 text-[#6B7280]" />
             </a>
 
             <button
               onClick={() => setShowFinanceModal(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-emerald-500/50 hover:text-emerald-300"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] shadow-2xs transition hover:border-[#D4D4D8] hover:bg-[#F4F4F5]"
             >
-              <DollarSign className="h-4 w-4 text-emerald-400" />
+              <DollarSign className="h-4 w-4 text-[#16A34A]" />
               Fechamento
             </button>
 
             <button
               onClick={() => setShowNewCourierModal(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-blue-500/50 hover:text-blue-300"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] shadow-2xs transition hover:border-[#D4D4D8] hover:bg-[#F4F4F5]"
             >
-              <UserPlus className="h-4 w-4 text-blue-400" />
+              <UserPlus className="h-4 w-4 text-[#2563EB]" />
               Motoboy
             </button>
 
             <button
               onClick={handleOpenSettings}
-              className="inline-flex items-center justify-center rounded-lg border border-slate-700 bg-slate-900 p-2 text-slate-300 transition hover:border-slate-500 hover:text-white"
+              className="inline-flex items-center justify-center rounded-lg border border-[#E4E4E7] bg-white p-2 text-[#52525B] shadow-2xs transition hover:bg-[#F4F4F5] hover:text-[#0A0A0A]"
               title="Configurações"
             >
               <Settings className="h-4 w-4" />
@@ -555,7 +555,7 @@ export default function StoreDashboardPage() {
                   resetDemoData();
                   loadState();
                 }}
-                className="inline-flex items-center justify-center rounded-lg border border-slate-800 bg-slate-900/60 p-2 text-slate-400 transition hover:text-white"
+                className="inline-flex items-center justify-center rounded-lg border border-[#E4E4E7] bg-white p-2 text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#0A0A0A]"
                 title="Resetar dados de demonstração"
               >
                 <RotateCcw className="h-4 w-4" />
@@ -565,7 +565,7 @@ export default function StoreDashboardPage() {
             <button
               onClick={() => openDispatchForCourier()}
               disabled={!pontaCourier && state.couriers.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 px-4 py-2 text-xs font-bold text-slate-950 shadow-lg shadow-amber-500/20 transition hover:brightness-110 disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#1D4ED8] disabled:opacity-40"
             >
               <Plus className="h-4 w-4 stroke-[2.5]" />
               Despachar Pedido
@@ -577,69 +577,77 @@ export default function StoreDashboardPage() {
       {/* FAIXA DE KPIS */}
       <section className="mx-auto w-full max-w-[1600px] px-4 pt-4 sm:px-6">
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <div className="rounded-2xl border border-slate-800/90 bg-slate-900/70 p-4">
+          <div className="rounded-xl border border-[#E4E4E7] bg-white p-4 shadow-2xs">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-slate-400">
+              <span className="text-xs font-medium text-[#6B7280]">
                 Na Fila (Disponíveis)
               </span>
-              <Users className="h-4 w-4 text-emerald-400" />
+              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#F0FDF4] text-[#16A34A]">
+                <Users className="h-4 w-4" />
+              </div>
             </div>
             <div className="mt-2 flex items-baseline justify-between">
-              <span className="text-2xl font-bold text-white">
+              <span className="font-mono text-2xl font-bold text-[#0A0A0A]">
                 {kpis.inQueue}
               </span>
-              <span className="truncate text-xs font-medium text-amber-400">
+              <span className="truncate rounded-md bg-[#FFF7ED] px-2 py-0.5 text-xs font-semibold text-[#CA8A04]">
                 {pontaCourier ? `Ponta: ${pontaCourier.name.split(' ')[0]}` : 'Fila vazia'}
               </span>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-800/90 bg-slate-900/70 p-4">
+          <div className="rounded-xl border border-[#E4E4E7] bg-white p-4 shadow-2xs">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-slate-400">
+              <span className="text-xs font-medium text-[#6B7280]">
                 Entregas em Andamento
               </span>
-              <Navigation className="h-4 w-4 text-blue-400" />
+              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#2563EB]">
+                <Navigation className="h-4 w-4" />
+              </div>
             </div>
             <div className="mt-2 flex items-baseline justify-between">
-              <span className="text-2xl font-bold text-white">
+              <span className="font-mono text-2xl font-bold text-[#0A0A0A]">
                 {kpis.activeCount}
               </span>
-              <span className="text-xs text-slate-400">
+              <span className="text-xs text-[#6B7280]">
                 {state.deliveries.length} no turno
               </span>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-800/90 bg-slate-900/70 p-4">
+          <div className="rounded-xl border border-[#E4E4E7] bg-white p-4 shadow-2xs">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-slate-400">
+              <span className="text-xs font-medium text-[#6B7280]">
                 KM Rodados no Turno
               </span>
-              <MapPin className="h-4 w-4 text-purple-400" />
+              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-purple-50 text-[#7C3AED]">
+                <MapPin className="h-4 w-4" />
+              </div>
             </div>
             <div className="mt-2 flex items-baseline justify-between">
-              <span className="text-2xl font-bold text-white">
+              <span className="font-mono text-2xl font-bold text-[#0A0A0A]">
                 {(kpis.kmOutbound + kpis.kmReturn).toFixed(1)} km
               </span>
-              <span className="text-xs text-slate-400">
+              <span className="font-mono text-[11px] text-[#6B7280]">
                 Ida {kpis.kmOutbound.toFixed(1)} • Volta {kpis.kmReturn.toFixed(1)}
               </span>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-800/90 bg-slate-900/70 p-4">
+          <div className="rounded-xl border border-[#E4E4E7] bg-white p-4 shadow-2xs">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-slate-400">
+              <span className="text-xs font-medium text-[#6B7280]">
                 Total a Pagar (Frota)
               </span>
-              <DollarSign className="h-4 w-4 text-emerald-400" />
+              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#F0FDF4] text-[#16A34A]">
+                <DollarSign className="h-4 w-4" />
+              </div>
             </div>
             <div className="mt-2 flex items-baseline justify-between">
-              <span className="text-2xl font-bold text-emerald-400">
+              <span className="font-mono text-2xl font-bold text-[#16A34A]">
                 {formatBRL(kpis.totalFee)}
               </span>
-              <span className="rounded-md bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-300">
+              <span className="rounded-md border border-[#E4E4E7] bg-[#F4F4F5] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#52525B]">
                 {state.settings.billing_mode === 'round_trip'
                   ? 'Ida e Volta'
                   : 'Só Ida'}
@@ -652,7 +660,7 @@ export default function StoreDashboardPage() {
       {/* ÁREA PRINCIPAL: MAPA + COLUNA OPERACIONAL */}
       <main className="mx-auto grid w-full max-w-[1600px] flex-1 grid-cols-1 gap-4 p-4 sm:px-6 lg:grid-cols-12">
         {/* MAPA AO VIVO */}
-        <div className="relative min-h-[440px] overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 lg:col-span-7 xl:col-span-8 lg:min-h-[600px]">
+        <div className="relative min-h-[440px] overflow-hidden rounded-xl border border-[#E4E4E7] bg-white shadow-2xs lg:col-span-7 xl:col-span-8 lg:min-h-[600px]">
           <MapWrapper
             settings={state.settings}
             couriers={state.couriers}
@@ -663,52 +671,52 @@ export default function StoreDashboardPage() {
           />
 
           {/* Legenda Flutuante */}
-          <div className="pointer-events-none absolute bottom-3 left-3 z-[400] flex flex-wrap gap-2 rounded-xl border border-slate-700/80 bg-slate-950/85 px-3 py-2 text-[11px] text-slate-200 backdrop-blur-md">
+          <div className="pointer-events-none absolute bottom-3 left-3 z-[400] flex flex-wrap gap-2.5 rounded-lg border border-[#E4E4E7] bg-white/95 px-3 py-2 text-[11px] font-medium text-[#0F172A] shadow-sm backdrop-blur-md">
             <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> Na Fila
+              <span className="h-2.5 w-2.5 rounded-full bg-[#16A34A]" /> Na Fila
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-amber-400" /> Chamado
+              <span className="h-2.5 w-2.5 rounded-full bg-[#CA8A04]" /> Chamado
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-blue-500" /> Em Entrega
+              <span className="h-2.5 w-2.5 rounded-full bg-[#2563EB]" /> Em Entrega
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-purple-500" /> Retornando
+              <span className="h-2.5 w-2.5 rounded-full bg-[#7C3AED]" /> Retornando
             </span>
           </div>
         </div>
 
         {/* COLUNA DIREITA: FILA E ENTREGAS */}
-        <div className="flex flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/80 lg:col-span-5 xl:col-span-4">
+        <div className="flex flex-col overflow-hidden rounded-xl border border-[#E4E4E7] bg-white shadow-2xs lg:col-span-5 xl:col-span-4">
           {/* Tabs */}
-          <div className="grid grid-cols-3 border-b border-slate-800 p-1.5 gap-1">
+          <div className="grid grid-cols-3 gap-1 border-b border-[#E4E4E7] bg-[#FAFAFA] p-1.5">
             <button
               onClick={() => setRightTab('queue')}
-              className={`rounded-xl py-2 text-[11px] font-bold transition ${
+              className={`rounded-lg py-2 text-[11px] font-semibold transition ${
                 rightTab === 'queue'
-                  ? 'bg-slate-800 text-white shadow'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-white text-[#2563EB] shadow-2xs border border-[#E4E4E7]'
+                  : 'text-[#6B7280] hover:text-[#0F172A]'
               }`}
             >
               Fila ({queuedCouriers.length})
             </button>
             <button
               onClick={() => setRightTab('deliveries')}
-              className={`rounded-xl py-2 text-[11px] font-bold transition ${
+              className={`rounded-lg py-2 text-[11px] font-semibold transition ${
                 rightTab === 'deliveries'
-                  ? 'bg-slate-800 text-white shadow'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-white text-[#2563EB] shadow-2xs border border-[#E4E4E7]'
+                  : 'text-[#6B7280] hover:text-[#0F172A]'
               }`}
             >
               Ativas ({activeDeliveries.length})
             </button>
             <button
               onClick={() => setRightTab('history')}
-              className={`rounded-xl py-2 text-[11px] font-bold transition ${
+              className={`rounded-lg py-2 text-[11px] font-semibold transition ${
                 rightTab === 'history'
-                  ? 'bg-slate-800 text-white shadow'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-white text-[#2563EB] shadow-2xs border border-[#E4E4E7]'
+                  : 'text-[#6B7280] hover:text-[#0F172A]'
               }`}
             >
               Histórico ({historyDeliveries.length})
@@ -720,38 +728,38 @@ export default function StoreDashboardPage() {
               <>
                 {/* DESTAQUE #1 PONTA DA FILA */}
                 {pontaCourier ? (
-                  <div className="rounded-2xl border border-amber-500/40 bg-gradient-to-br from-amber-500/15 via-slate-900 to-slate-900 p-4 shadow-lg shadow-amber-500/5">
+                  <div className="rounded-xl border border-[#BFDBFE] bg-[#EFF6FF]/70 p-4">
                     <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-950">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#2563EB] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white">
                         <Sparkles className="h-3 w-3" /> #1 Ponta da Fila
                       </span>
-                      <span className="text-xs text-slate-400">
+                      <span className="font-mono text-xs text-[#52525B]">
                         {pontaCourier.plate}
                       </span>
                     </div>
-                    <h3 className="mt-2.5 text-lg font-bold text-white">
+                    <h3 className="mt-2.5 text-lg font-bold text-[#0A0A0A]">
                       {pontaCourier.name}
                     </h3>
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs text-[#52525B]">
                       Pronto na loja aguardando próximo pedido
                     </p>
                     <button
                       onClick={() => openDispatchForCourier(pontaCourier.id)}
-                      className="mt-3.5 flex w-full items-center justify-center gap-2 rounded-xl bg-amber-500 py-2.5 text-xs font-extrabold text-slate-950 transition hover:bg-amber-400"
+                      className="mt-3.5 flex w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#1D4ED8]"
                     >
                       <Radio className="h-4 w-4" />
                       Chamar Ponta & Despachar Pedido
                     </button>
                   </div>
                 ) : (
-                  <div className="rounded-xl border border-dashed border-slate-700 p-5 text-center text-xs text-slate-400">
+                  <div className="rounded-xl border border-dashed border-[#D4D4D8] bg-[#FAFAFA] p-5 text-center text-xs text-[#6B7280]">
                     Nenhum motoboy na fila no momento. Coloque um motoboy online abaixo ou pelo App PWA.
                   </div>
                 )}
 
                 {/* LISTA COMPLETA DA FROTA */}
                 <div className="space-y-2 pt-1">
-                  <h4 className="px-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <h4 className="px-1 text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">
                     Frota Completa ({state.couriers.length})
                   </h4>
                   {state.couriers.map((c) => {
@@ -760,16 +768,16 @@ export default function StoreDashboardPage() {
                     return (
                       <div
                         key={c.id}
-                        className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/60 p-3 transition hover:border-slate-700"
+                        className="flex items-center justify-between rounded-xl border border-[#E4E4E7] bg-[#FAFAFA]/60 p-3 transition hover:border-[#D4D4D8] hover:bg-white"
                       >
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
                             {queueIdx >= 0 && (
-                              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-800 text-[11px] font-bold text-amber-400">
+                              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#EFF6FF] font-mono text-[11px] font-bold text-[#2563EB]">
                                 {queueIdx + 1}
                               </span>
                             )}
-                            <span className="truncate text-sm font-semibold text-white">
+                            <span className="truncate text-sm font-semibold text-[#0A0A0A]">
                               {c.name}
                             </span>
                           </div>
@@ -779,7 +787,7 @@ export default function StoreDashboardPage() {
                             >
                               {badge.label}
                             </span>
-                            <span className="text-[11px] text-slate-500">
+                            <span className="font-mono text-[11px] text-[#6B7280]">
                               PIN: {c.pin}
                             </span>
                           </div>
@@ -793,7 +801,7 @@ export default function StoreDashboardPage() {
                                   await setCourierQueueStatus(c.id, 'in_queue');
                                   await loadState();
                                 }}
-                                className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-400 hover:bg-emerald-500/20"
+                                className="rounded-lg border border-[#BBF7D0] bg-[#F0FDF4] px-2.5 py-1.5 text-[11px] font-semibold text-[#16A34A] hover:bg-emerald-100"
                               >
                                 Entrar Fila
                               </button>
@@ -802,7 +810,7 @@ export default function StoreDashboardPage() {
                                   await deleteCourier(c.id);
                                   await loadState();
                                 }}
-                                className="rounded-lg border border-slate-800 p-1.5 text-slate-500 hover:border-red-500/40 hover:text-red-400"
+                                className="rounded-lg border border-[#E4E4E7] bg-white p-1.5 text-[#6B7280] hover:border-red-200 hover:bg-[#FEF2F2] hover:text-[#DC2626]"
                                 title="Remover motoboy"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
@@ -811,7 +819,7 @@ export default function StoreDashboardPage() {
                           ) : c.status === 'in_queue' ? (
                             <button
                               onClick={() => openDispatchForCourier(c.id)}
-                              className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-amber-300 hover:bg-amber-500/20"
+                              className="rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-1.5 text-[11px] font-semibold text-[#2563EB] hover:bg-blue-100"
                             >
                               Chamar
                             </button>
@@ -825,7 +833,7 @@ export default function StoreDashboardPage() {
             ) : rightTab === 'deliveries' ? (
               <>
                 {activeDeliveries.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-slate-700 p-6 text-center text-xs text-slate-400">
+                  <div className="rounded-xl border border-dashed border-[#D4D4D8] bg-[#FAFAFA] p-6 text-center text-xs text-[#6B7280]">
                     Nenhuma entrega ativa agora. Clique em <b>Despachar Pedido</b> para chamar o ponta da fila.
                   </div>
                 ) : (
@@ -838,22 +846,22 @@ export default function StoreDashboardPage() {
                       <div
                         key={del.id}
                         onClick={() => setFocusedDeliveryId(del.id)}
-                        className={`cursor-pointer rounded-2xl border p-3.5 transition ${
+                        className={`cursor-pointer rounded-xl border p-3.5 transition ${
                           focusedDeliveryId === del.id
-                            ? 'border-blue-500/60 bg-slate-950'
-                            : 'border-slate-800 bg-slate-950/60 hover:border-slate-700'
+                            ? 'border-[#2563EB] bg-[#EFF6FF]/40'
+                            : 'border-[#E4E4E7] bg-white hover:border-[#D4D4D8]'
                         }`}
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div>
-                            <h4 className="text-sm font-bold text-white">
+                            <h4 className="text-sm font-bold text-[#0A0A0A]">
                               {del.customer_name}
                             </h4>
-                            <p className="text-xs text-slate-400">
+                            <p className="text-xs text-[#52525B]">
                               {del.destination_address}
                             </p>
                           </div>
-                          <span className="rounded-full bg-blue-500/15 px-2 py-0.5 text-[10px] font-bold uppercase text-blue-300">
+                          <span className="rounded-full bg-[#EFF6FF] px-2 py-0.5 text-[10px] font-bold uppercase text-[#2563EB]">
                             {del.status === 'called'
                               ? 'Aguardando Retirada'
                               : del.status === 'in_transit'
@@ -862,11 +870,11 @@ export default function StoreDashboardPage() {
                           </span>
                         </div>
 
-                        <div className="mt-2.5 flex items-center justify-between rounded-xl bg-slate-900 px-3 py-2 text-xs">
-                          <span className="text-slate-300">
+                        <div className="mt-2.5 flex items-center justify-between rounded-lg bg-[#F4F4F5] px-3 py-2 text-xs">
+                          <span className="text-[#0F172A]">
                             🏍️ <b>{courier?.name || '—'}</b>
                           </span>
-                          <span className="font-mono text-slate-300">
+                          <span className="font-mono text-[#52525B]">
                             Ida: <b>{Number(del.km_outbound).toFixed(2)}km</b> • Volta:{' '}
                             <b>{Number(del.km_return).toFixed(2)}km</b>
                           </span>
@@ -879,11 +887,11 @@ export default function StoreDashboardPage() {
                               e.stopPropagation();
                               handleCopyTrackingLink(del);
                             }}
-                            className="flex items-center justify-center gap-1 rounded-lg border border-slate-700 bg-slate-900 py-1.5 text-[11px] font-semibold text-slate-200 hover:border-slate-500"
+                            className="flex items-center justify-center gap-1 rounded-lg border border-[#E4E4E7] bg-white py-1.5 text-[11px] font-semibold text-[#0F172A] hover:bg-[#F4F4F5]"
                           >
                             {copiedId === del.id ? (
                               <>
-                                <Check className="h-3.5 w-3.5 text-emerald-400" /> Copiado
+                                <Check className="h-3.5 w-3.5 text-[#16A34A]" /> Copiado
                               </>
                             ) : (
                               <>
@@ -897,7 +905,7 @@ export default function StoreDashboardPage() {
                               e.stopPropagation();
                               handleSendWhatsApp(del);
                             }}
-                            className="flex items-center justify-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 py-1.5 text-[11px] font-semibold text-emerald-400 hover:bg-emerald-500/20"
+                            className="flex items-center justify-center gap-1 rounded-lg border border-[#BBF7D0] bg-[#F0FDF4] py-1.5 text-[11px] font-semibold text-[#16A34A] hover:bg-emerald-100"
                           >
                             <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
                           </button>
@@ -907,7 +915,7 @@ export default function StoreDashboardPage() {
                             target="_blank"
                             rel="noreferrer"
                             onClick={(e) => e.stopPropagation()}
-                            className="flex items-center justify-center gap-1 rounded-lg border border-blue-500/30 bg-blue-500/10 py-1.5 text-[11px] font-semibold text-blue-300 hover:bg-blue-500/20"
+                            className="flex items-center justify-center gap-1 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] py-1.5 text-[11px] font-semibold text-[#2563EB] hover:bg-blue-100"
                           >
                             <ExternalLink className="h-3.5 w-3.5" /> Ver Mapa
                           </a>
@@ -920,7 +928,7 @@ export default function StoreDashboardPage() {
                               handleSimulateDelivery(del);
                             }}
                             disabled={isSimulating}
-                            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 py-1.5 text-[11px] font-bold text-amber-300 transition hover:bg-amber-500/20 disabled:opacity-50"
+                            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#FED7AA] bg-[#FFF7ED] py-1.5 text-[11px] font-semibold text-[#CA8A04] transition hover:bg-amber-100 disabled:opacity-50"
                           >
                             <Play className="h-3.5 w-3.5" />
                             {isSimulating
@@ -933,7 +941,7 @@ export default function StoreDashboardPage() {
                               await cancelDelivery(del.id);
                               await loadState();
                             }}
-                            className="rounded-lg border border-red-500/30 bg-red-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-red-400 hover:bg-red-500/20"
+                            className="rounded-lg border border-red-200 bg-[#FEF2F2] px-2.5 py-1.5 text-[11px] font-semibold text-[#DC2626] hover:bg-red-100"
                             title="Cancelar entrega e devolver motoboy para a fila"
                           >
                             Cancelar
@@ -947,7 +955,7 @@ export default function StoreDashboardPage() {
             ) : (
               <>
                 {historyDeliveries.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-slate-700 p-6 text-center text-xs text-slate-400">
+                  <div className="rounded-xl border border-dashed border-[#D4D4D8] bg-[#FAFAFA] p-6 text-center text-xs text-[#6B7280]">
                     Nenhuma entrega concluída ainda neste turno.
                   </div>
                 ) : (
@@ -958,33 +966,33 @@ export default function StoreDashboardPage() {
                     return (
                       <div
                         key={del.id}
-                        className="rounded-xl border border-slate-800 bg-slate-950/60 p-3"
+                        className="rounded-xl border border-[#E4E4E7] bg-[#FAFAFA]/60 p-3"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div>
-                            <h4 className="text-xs font-bold text-white">
+                            <h4 className="text-xs font-bold text-[#0A0A0A]">
                               {del.customer_name}
                             </h4>
-                            <p className="text-[11px] text-slate-400 line-clamp-1">
+                            <p className="text-[11px] text-[#52525B] line-clamp-1">
                               {del.destination_address}
                             </p>
                           </div>
                           <span
                             className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                               del.status === 'cancelled'
-                                ? 'bg-red-500/15 text-red-400'
-                                : 'bg-emerald-500/15 text-emerald-400'
+                                ? 'bg-[#FEF2F2] text-[#DC2626]'
+                                : 'bg-[#F0FDF4] text-[#16A34A]'
                             }`}
                           >
                             {del.status === 'cancelled' ? 'Cancelada' : 'Concluída'}
                           </span>
                         </div>
-                        <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400">
+                        <div className="mt-2 flex items-center justify-between text-[11px] text-[#52525B]">
                           <span>🏍️ {courier?.name || '—'}</span>
-                          <span>
+                          <span className="font-mono">
                             Ida {Number(del.km_outbound).toFixed(1)}km • Volta{' '}
                             {Number(del.km_return).toFixed(1)}km •{' '}
-                            <b className="text-emerald-400">
+                            <b className="text-[#16A34A]">
                               {formatBRL(Number(del.total_fee || 0))}
                             </b>
                           </span>
@@ -1001,15 +1009,15 @@ export default function StoreDashboardPage() {
 
       {/* MODAL: DESPACHAR PEDIDO */}
       {showDispatchModal && (
-        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h2 className="text-base font-bold text-white">
+        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-lg rounded-2xl border border-[#E4E4E7] bg-white p-5 shadow-xl">
+            <div className="flex items-center justify-between border-b border-[#E4E4E7] pb-3">
+              <h2 className="text-base font-bold text-[#0A0A0A]">
                 Despachar Pedido & Chamar Motoboy
               </h2>
               <button
                 onClick={() => setShowDispatchModal(false)}
-                className="text-slate-400 hover:text-white"
+                className="text-[#6B7280] hover:text-[#0A0A0A]"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -1017,14 +1025,14 @@ export default function StoreDashboardPage() {
 
             <form onSubmit={handleDispatchSubmit} className="mt-4 space-y-3.5">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-300">
+                <label className="mb-1 block text-xs font-semibold text-[#52525B]">
                   Motoboy (Ponta da Fila pré-selecionado)
                 </label>
                 <select
                   value={dispatchCourierId}
                   onChange={(e) => setDispatchCourierId(e.target.value)}
                   required
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white outline-none focus:border-amber-500"
+                  className="w-full rounded-lg border border-[#D4D4D8] bg-[#FAFAFA] px-3 py-2.5 text-sm text-[#0A0A0A] outline-none focus:border-[#2563EB] focus:bg-white"
                 >
                   <option value="">Selecione um motoboy...</option>
                   {state.couriers.map((c) => (
@@ -1037,7 +1045,7 @@ export default function StoreDashboardPage() {
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-300">
+                  <label className="mb-1 block text-xs font-semibold text-[#52525B]">
                     Nome do Cliente *
                   </label>
                   <input
@@ -1046,11 +1054,11 @@ export default function StoreDashboardPage() {
                     placeholder="Ex.: João Pedro"
                     value={customerName}
                     onChange={(e) => setCustomerName(e.target.value)}
-                    className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-amber-500"
+                    className="w-full rounded-lg border border-[#D4D4D8] bg-[#FAFAFA] px-3 py-2 text-sm text-[#0A0A0A] outline-none focus:border-[#2563EB] focus:bg-white"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-300">
+                  <label className="mb-1 block text-xs font-semibold text-[#52525B]">
                     WhatsApp do Cliente
                   </label>
                   <input
@@ -1058,13 +1066,13 @@ export default function StoreDashboardPage() {
                     placeholder="11999998888"
                     value={customerPhone}
                     onChange={(e) => setCustomerPhone(e.target.value)}
-                    className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-amber-500"
+                    className="w-full rounded-lg border border-[#D4D4D8] bg-[#FAFAFA] px-3 py-2 text-sm text-[#0A0A0A] outline-none focus:border-[#2563EB] focus:bg-white"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-300">
+                <label className="mb-1 block text-xs font-semibold text-[#52525B]">
                   Destinos Rápidos (para teste/demo)
                 </label>
                 <div className="flex flex-wrap gap-1.5">
@@ -1079,8 +1087,8 @@ export default function StoreDashboardPage() {
                       }}
                       className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium transition ${
                         destAddress === p.address
-                          ? 'border-amber-500 bg-amber-500/15 text-amber-300'
-                          : 'border-slate-700 bg-slate-950 text-slate-400 hover:text-white'
+                          ? 'border-[#2563EB] bg-[#EFF6FF] text-[#2563EB]'
+                          : 'border-[#E4E4E7] bg-[#FAFAFA] text-[#52525B] hover:text-[#0A0A0A]'
                       }`}
                     >
                       {p.label}
@@ -1090,7 +1098,7 @@ export default function StoreDashboardPage() {
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-300">
+                <label className="mb-1 block text-xs font-semibold text-[#52525B]">
                   Endereço de Entrega (Busca real no mapa)
                 </label>
                 <div className="flex gap-2">
@@ -1103,13 +1111,13 @@ export default function StoreDashboardPage() {
                       setDestAddress(e.target.value);
                       setRoutePreview(null);
                     }}
-                    className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-amber-500"
+                    className="flex-1 rounded-lg border border-[#D4D4D8] bg-[#FAFAFA] px-3 py-2 text-sm text-[#0A0A0A] outline-none focus:border-[#2563EB] focus:bg-white"
                   />
                   <button
                     type="button"
                     onClick={handleSearchDestAddress}
                     disabled={searchingAddress}
-                    className="inline-flex items-center gap-1 rounded-xl border border-amber-500/40 bg-amber-500/15 px-3 py-2 text-xs font-bold text-amber-300 hover:bg-amber-500/25 disabled:opacity-50"
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-2 text-xs font-semibold text-[#2563EB] hover:bg-blue-100 disabled:opacity-50"
                   >
                     <Search className="h-3.5 w-3.5" />
                     {searchingAddress ? '...' : 'Buscar'}
@@ -1117,13 +1125,13 @@ export default function StoreDashboardPage() {
                 </div>
 
                 {addressSuggestions.length > 0 && (
-                  <div className="mt-1.5 max-h-36 overflow-y-auto rounded-xl border border-slate-700 bg-slate-950 divide-y divide-slate-800">
+                  <div className="mt-1.5 max-h-36 overflow-y-auto rounded-lg border border-[#E4E4E7] bg-white shadow-sm divide-y divide-[#F4F4F5]">
                     {addressSuggestions.map((s, idx) => (
                       <button
                         type="button"
                         key={idx}
                         onClick={() => handleSelectDestSuggestion(s)}
-                        className="block w-full px-3 py-2 text-left text-xs text-slate-200 hover:bg-slate-800"
+                        className="block w-full px-3 py-2 text-left text-xs text-[#0F172A] hover:bg-[#EFF6FF]"
                       >
                         📍 {s.display_name}
                       </button>
@@ -1132,14 +1140,14 @@ export default function StoreDashboardPage() {
                 )}
 
                 {routePreview && (
-                  <p className="mt-1.5 text-[11px] font-semibold text-emerald-400">
+                  <p className="mt-1.5 font-mono text-[11px] font-semibold text-[#16A34A]">
                     ✓ Rota real calculada: {routePreview.distanceKm} km (~{routePreview.durationMinutes} min de moto)
                   </p>
                 )}
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-300">
+                <label className="mb-1 block text-xs font-semibold text-[#52525B]">
                   Observações (opcional)
                 </label>
                 <input
@@ -1147,7 +1155,7 @@ export default function StoreDashboardPage() {
                   placeholder="Ex.: Troco para R$ 100 / Interfone 34"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-amber-500"
+                  className="w-full rounded-lg border border-[#D4D4D8] bg-[#FAFAFA] px-3 py-2 text-sm text-[#0A0A0A] outline-none focus:border-[#2563EB] focus:bg-white"
                 />
               </div>
 
@@ -1155,13 +1163,13 @@ export default function StoreDashboardPage() {
                 <button
                   type="button"
                   onClick={() => setShowDispatchModal(false)}
-                  className="rounded-xl border border-slate-700 px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800"
+                  className="rounded-lg border border-[#E4E4E7] bg-white px-4 py-2 text-xs font-semibold text-[#52525B] hover:bg-[#F4F4F5]"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-amber-500 px-5 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-400"
+                  className="rounded-lg bg-[#2563EB] px-5 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
                 >
                   Tocar Alerta & Despachar
                 </button>
@@ -1173,17 +1181,17 @@ export default function StoreDashboardPage() {
 
       {/* MODAL: FECHAMENTO FINANCEIRO */}
       {showFinanceModal && (
-        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-2xl rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-2xl rounded-2xl border border-[#E4E4E7] bg-white p-5 shadow-xl">
+            <div className="flex items-center justify-between border-b border-[#E4E4E7] pb-3">
               <div>
-                <h2 className="text-base font-bold text-white">
+                <h2 className="text-base font-bold text-[#0A0A0A]">
                   Fechamento de Quilometragem & Pagamentos
                 </h2>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-[#6B7280]">
                   Tarifa: {formatBRL(state.settings.rate_per_km)}/km • Mínimo:{' '}
                   {formatBRL(state.settings.min_fee)} • Regra:{' '}
-                  <b className="text-amber-300">
+                  <b className="text-[#2563EB]">
                     {state.settings.billing_mode === 'round_trip'
                       ? 'Ida e Volta'
                       : 'Somente Ida'}
@@ -1192,7 +1200,7 @@ export default function StoreDashboardPage() {
               </div>
               <button
                 onClick={() => setShowFinanceModal(false)}
-                className="text-slate-400 hover:text-white"
+                className="text-[#6B7280] hover:text-[#0A0A0A]"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -1201,7 +1209,7 @@ export default function StoreDashboardPage() {
             <div className="mt-4 overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-slate-800 text-slate-400">
+                  <tr className="border-b border-[#E4E4E7] text-[#6B7280]">
                     <th className="py-2">Motoboy</th>
                     <th className="py-2 text-center">Entregas</th>
                     <th className="py-2 text-right">KM Ida</th>
@@ -1210,25 +1218,25 @@ export default function StoreDashboardPage() {
                     <th className="py-2 text-right">A Pagar</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/70">
+                <tbody className="divide-y divide-[#F4F4F5]">
                   {financeByCourier.map((row) => (
                     <tr key={row.courier.id}>
-                      <td className="py-2.5 font-semibold text-white">
+                      <td className="py-2.5 font-semibold text-[#0A0A0A]">
                         {row.courier.name}
                       </td>
-                      <td className="py-2.5 text-center text-slate-300">
+                      <td className="py-2.5 text-center text-[#52525B]">
                         {row.deliveriesCount}
                       </td>
-                      <td className="py-2.5 text-right font-mono text-blue-300">
+                      <td className="py-2.5 text-right font-mono text-[#2563EB]">
                         {row.kmOut.toFixed(2)} km
                       </td>
-                      <td className="py-2.5 text-right font-mono text-purple-300">
+                      <td className="py-2.5 text-right font-mono text-[#7C3AED]">
                         {row.kmRet.toFixed(2)} km
                       </td>
-                      <td className="py-2.5 text-right font-mono text-slate-200">
+                      <td className="py-2.5 text-right font-mono text-[#0F172A]">
                         {row.totalKm.toFixed(2)} km
                       </td>
-                      <td className="py-2.5 text-right font-bold text-emerald-400">
+                      <td className="py-2.5 text-right font-mono font-bold text-[#16A34A]">
                         {formatBRL(row.fee)}
                       </td>
                     </tr>
@@ -1237,12 +1245,12 @@ export default function StoreDashboardPage() {
               </table>
             </div>
 
-            <div className="mt-4 flex items-center justify-between border-t border-slate-800 pt-3">
-              <div className="flex items-center gap-2 text-xs text-slate-400">
+            <div className="mt-4 flex items-center justify-between border-t border-[#E4E4E7] pt-3">
+              <div className="flex items-center gap-2 text-xs text-[#6B7280]">
                 <Clock className="h-4 w-4" />
                 <span>Total Geral do Turno:</span>
               </div>
-              <span className="text-lg font-extrabold text-emerald-400">
+              <span className="font-mono text-lg font-extrabold text-[#16A34A]">
                 {formatBRL(kpis.totalFee)}
               </span>
             </div>
@@ -1252,22 +1260,22 @@ export default function StoreDashboardPage() {
 
       {/* MODAL: NOVO MOTOBOY */}
       {showNewCourierModal && (
-        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h2 className="text-base font-bold text-white">
+        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-2xl border border-[#E4E4E7] bg-white p-5 shadow-xl">
+            <div className="flex items-center justify-between border-b border-[#E4E4E7] pb-3">
+              <h2 className="text-base font-bold text-[#0A0A0A]">
                 Cadastrar Motoboy
               </h2>
               <button
                 onClick={() => setShowNewCourierModal(false)}
-                className="text-slate-400 hover:text-white"
+                className="text-[#6B7280] hover:text-[#0A0A0A]"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
             <form onSubmit={handleAddCourier} className="mt-4 space-y-3">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-300">
+                <label className="mb-1 block text-xs font-semibold text-[#52525B]">
                   Nome Completo *
                 </label>
                 <input
@@ -1276,12 +1284,12 @@ export default function StoreDashboardPage() {
                   value={newCourierName}
                   onChange={(e) => setNewCourierName(e.target.value)}
                   placeholder="Ex.: Marcos Vinicius"
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-amber-500"
+                  className="w-full rounded-lg border border-[#D4D4D8] bg-[#FAFAFA] px-3 py-2 text-sm text-[#0A0A0A] outline-none focus:border-[#2563EB] focus:bg-white"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-300">
+                  <label className="mb-1 block text-xs font-semibold text-[#52525B]">
                     Telefone
                   </label>
                   <input
@@ -1289,11 +1297,11 @@ export default function StoreDashboardPage() {
                     value={newCourierPhone}
                     onChange={(e) => setNewCourierPhone(e.target.value)}
                     placeholder="11999990000"
-                    className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-amber-500"
+                    className="w-full rounded-lg border border-[#D4D4D8] bg-[#FAFAFA] px-3 py-2 text-sm text-[#0A0A0A] outline-none focus:border-[#2563EB] focus:bg-white"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-300">
+                  <label className="mb-1 block text-xs font-semibold text-[#52525B]">
                     Placa
                   </label>
                   <input
@@ -1301,12 +1309,12 @@ export default function StoreDashboardPage() {
                     value={newCourierPlate}
                     onChange={(e) => setNewCourierPlate(e.target.value)}
                     placeholder="ABC-1D23"
-                    className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-amber-500"
+                    className="w-full rounded-lg border border-[#D4D4D8] bg-[#FAFAFA] px-3 py-2 text-sm text-[#0A0A0A] outline-none focus:border-[#2563EB] focus:bg-white"
                   />
                 </div>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-300">
+                <label className="mb-1 block text-xs font-semibold text-[#52525B]">
                   PIN de Acesso Rápido (App Motoboy)
                 </label>
                 <input
@@ -1314,20 +1322,20 @@ export default function StoreDashboardPage() {
                   maxLength={6}
                   value={newCourierPin}
                   onChange={(e) => setNewCourierPin(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-amber-500"
+                  className="w-full rounded-lg border border-[#D4D4D8] bg-[#FAFAFA] px-3 py-2 font-mono text-sm text-[#0A0A0A] outline-none focus:border-[#2563EB] focus:bg-white"
                 />
               </div>
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowNewCourierModal(false)}
-                  className="rounded-xl border border-slate-700 px-4 py-2 text-xs font-semibold text-slate-300"
+                  className="rounded-lg border border-[#E4E4E7] bg-white px-4 py-2 text-xs font-semibold text-[#52525B]"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-amber-500 px-5 py-2 text-xs font-extrabold text-slate-950"
+                  className="rounded-lg bg-[#2563EB] px-5 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
                 >
                   Salvar Motoboy
                 </button>
@@ -1339,33 +1347,33 @@ export default function StoreDashboardPage() {
 
       {/* MODAL: CONFIGURAÇÕES */}
       {showSettingsModal && (
-        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h2 className="text-base font-bold text-white">
+        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-2xl border border-[#E4E4E7] bg-white p-5 shadow-xl">
+            <div className="flex items-center justify-between border-b border-[#E4E4E7] pb-3">
+              <h2 className="text-base font-bold text-[#0A0A0A]">
                 Configurações da Loja & Tarifa
               </h2>
               <button
                 onClick={() => setShowSettingsModal(false)}
-                className="text-slate-400 hover:text-white"
+                className="text-[#6B7280] hover:text-[#0A0A0A]"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
             <form onSubmit={handleSaveSettings} className="mt-4 space-y-3">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-300">
+                <label className="mb-1 block text-xs font-semibold text-[#52525B]">
                   Nome da Loja
                 </label>
                 <input
                   type="text"
                   value={cfgStoreName}
                   onChange={(e) => setCfgStoreName(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-amber-500"
+                  className="w-full rounded-lg border border-[#D4D4D8] bg-[#FAFAFA] px-3 py-2 text-sm text-[#0A0A0A] outline-none focus:border-[#2563EB] focus:bg-white"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-300">
+                <label className="mb-1 block text-xs font-semibold text-[#52525B]">
                   Endereço Real da Loja (centraliza o mapa)
                 </label>
                 <div className="flex gap-2">
@@ -1374,20 +1382,20 @@ export default function StoreDashboardPage() {
                     value={cfgStoreAddress}
                     onChange={(e) => setCfgStoreAddress(e.target.value)}
                     placeholder="Rua, número, cidade - UF"
-                    className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-amber-500"
+                    className="flex-1 rounded-lg border border-[#D4D4D8] bg-[#FAFAFA] px-3 py-2 text-sm text-[#0A0A0A] outline-none focus:border-[#2563EB] focus:bg-white"
                   />
                   <button
                     type="button"
                     onClick={handleSearchStoreAddress}
                     disabled={searchingStoreAddress}
-                    className="inline-flex items-center gap-1 rounded-xl border border-amber-500/40 bg-amber-500/15 px-3 py-2 text-xs font-bold text-amber-300 hover:bg-amber-500/25 disabled:opacity-50"
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-2 text-xs font-semibold text-[#2563EB] hover:bg-blue-100 disabled:opacity-50"
                   >
                     <Search className="h-3.5 w-3.5" />
                     {searchingStoreAddress ? '...' : 'Buscar'}
                   </button>
                 </div>
                 {storeSuggestions.length > 0 && (
-                  <div className="mt-1.5 max-h-32 overflow-y-auto rounded-xl border border-slate-700 bg-slate-950 divide-y divide-slate-800">
+                  <div className="mt-1.5 max-h-32 overflow-y-auto rounded-lg border border-[#E4E4E7] bg-white shadow-sm divide-y divide-[#F4F4F5]">
                     {storeSuggestions.map((s, idx) => (
                       <button
                         type="button"
@@ -1398,7 +1406,7 @@ export default function StoreDashboardPage() {
                           setCfgStoreLng(s.lng);
                           setStoreSuggestions([]);
                         }}
-                        className="block w-full px-3 py-2 text-left text-xs text-slate-200 hover:bg-slate-800"
+                        className="block w-full px-3 py-2 text-left text-xs text-[#0F172A] hover:bg-[#EFF6FF]"
                       >
                         🏪 {s.display_name}
                       </button>
@@ -1408,7 +1416,7 @@ export default function StoreDashboardPage() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-300">
+                  <label className="mb-1 block text-xs font-semibold text-[#52525B]">
                     Valor por KM (R$)
                   </label>
                   <input
@@ -1416,11 +1424,11 @@ export default function StoreDashboardPage() {
                     step="0.10"
                     value={cfgRatePerKm}
                     onChange={(e) => setCfgRatePerKm(e.target.value)}
-                    className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-amber-500"
+                    className="w-full rounded-lg border border-[#D4D4D8] bg-[#FAFAFA] px-3 py-2 font-mono text-sm text-[#0A0A0A] outline-none focus:border-[#2563EB] focus:bg-white"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-300">
+                  <label className="mb-1 block text-xs font-semibold text-[#52525B]">
                     Taxa Mínima (R$)
                   </label>
                   <input
@@ -1428,12 +1436,12 @@ export default function StoreDashboardPage() {
                     step="0.50"
                     value={cfgMinFee}
                     onChange={(e) => setCfgMinFee(e.target.value)}
-                    className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-amber-500"
+                    className="w-full rounded-lg border border-[#D4D4D8] bg-[#FAFAFA] px-3 py-2 font-mono text-sm text-[#0A0A0A] outline-none focus:border-[#2563EB] focus:bg-white"
                   />
                 </div>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-300">
+                <label className="mb-1 block text-xs font-semibold text-[#52525B]">
                   Regra de Cálculo de KM
                 </label>
                 <select
@@ -1441,7 +1449,7 @@ export default function StoreDashboardPage() {
                   onChange={(e) =>
                     setCfgBillingMode(e.target.value as BillingMode)
                   }
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-amber-500"
+                  className="w-full rounded-lg border border-[#D4D4D8] bg-[#FAFAFA] px-3 py-2 text-sm text-[#0A0A0A] outline-none focus:border-[#2563EB] focus:bg-white"
                 >
                   <option value="round_trip">Ida e Volta (KM total)</option>
                   <option value="outbound_only">Somente Ida</option>
@@ -1451,13 +1459,13 @@ export default function StoreDashboardPage() {
                 <button
                   type="button"
                   onClick={() => setShowSettingsModal(false)}
-                  className="rounded-xl border border-slate-700 px-4 py-2 text-xs font-semibold text-slate-300"
+                  className="rounded-lg border border-[#E4E4E7] bg-white px-4 py-2 text-xs font-semibold text-[#52525B]"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-amber-500 px-5 py-2 text-xs font-extrabold text-slate-950"
+                  className="rounded-lg bg-[#2563EB] px-5 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
                 >
                   Salvar Alterações
                 </button>
