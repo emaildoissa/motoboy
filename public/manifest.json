@@ -1,0 +1,18 @@
+{
+  "name": "Motoboy Express — App do Entregador",
+  "short_name": "Motoboy",
+  "description": "App PWA para motoboys: fila automática por GPS, chamada sonora e rastreamento.",
+  "start_url": "/motoboy",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#f59e0b",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
