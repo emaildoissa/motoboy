@@ -161,7 +161,7 @@ export default function StoreDashboardPage() {
     Record<string, Array<{ lat: number; lng: number }>>
   >({});
   const [financePeriod, setFinancePeriod] = useState<'today' | 'yesterday' | '7d' | 'all'>('today');
-  const simTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const simCancelledRef = useRef<boolean>(false);
 
   // Formulário de Novo Pedido / Despacho Manual
   const [dispatchCourierId, setDispatchCourierId] = useState('');
@@ -214,7 +214,7 @@ export default function StoreDashboardPage() {
     });
     return () => {
       unsub();
-      if (simTimerRef.current) clearInterval(simTimerRef.current);
+      simCancelledRef.current = true;
     };
   }, [loadState]);
 
@@ -537,88 +537,89 @@ export default function StoreDashboardPage() {
   };
 
   const handleSimulateDelivery = async (delivery: Delivery) => {
-    if (!state || !delivery.courier_id) return;
-    if (simTimerRef.current) clearInterval(simTimerRef.current);
+    if (!state || !delivery.courier_id || simulatingDeliveryId) return;
 
+    simCancelledRef.current = false;
     setSimulatingDeliveryId(delivery.id);
     setFocusedDeliveryId(delivery.id);
 
-    if (delivery.status === 'called') {
-      await startDelivery(delivery.id);
-      await loadState();
-    }
+    const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-    const outboundRoute = await fetchOsrmRoute(
-      state.settings.store_lat,
-      state.settings.store_lng,
-      delivery.dest_lat,
-      delivery.dest_lng
-    );
-    const returnRoute = await fetchOsrmRoute(
-      delivery.dest_lat,
-      delivery.dest_lng,
-      state.settings.store_lat,
-      state.settings.store_lng
-    );
+    try {
+      if (delivery.status === 'called') {
+        await startDelivery(delivery.id);
+        await loadState();
+      }
 
-    setPlannedRoutes((prev) => ({
-      ...prev,
-      [delivery.id]: outboundRoute.coordinates,
-    }));
+      const [outboundRoute, returnRoute] = await Promise.all([
+        fetchOsrmRoute(
+          state.settings.store_lat,
+          state.settings.store_lng,
+          delivery.dest_lat,
+          delivery.dest_lng
+        ),
+        fetchOsrmRoute(
+          delivery.dest_lat,
+          delivery.dest_lng,
+          state.settings.store_lat,
+          state.settings.store_lng
+        ),
+      ]);
 
-    const samplePoints = (pts: Array<{ lat: number; lng: number }>, max = 16) => {
-      if (pts.length <= max) return pts;
-      const stepSize = (pts.length - 1) / (max - 1);
-      return Array.from({ length: max }, (_, i) => pts[Math.round(i * stepSize)]);
-    };
+      setPlannedRoutes((prev) => ({
+        ...prev,
+        [delivery.id]: outboundRoute.coordinates,
+      }));
 
-    const outboundPts = samplePoints(outboundRoute.coordinates, 16);
-    const returnPts = samplePoints(returnRoute.coordinates, 16);
+      const samplePoints = (pts: Array<{ lat: number; lng: number }>, max = 12) => {
+        if (pts.length <= max) return pts;
+        const stepSize = (pts.length - 1) / (max - 1);
+        return Array.from({ length: max }, (_, i) => pts[Math.round(i * stepSize)]);
+      };
 
-    let step = 0;
-    let phase: 'outbound' | 'return' = 'outbound';
+      const outboundPts = samplePoints(outboundRoute.coordinates, 12);
+      const returnPts = samplePoints(returnRoute.coordinates, 12);
 
-    simTimerRef.current = setInterval(async () => {
-      if (phase === 'outbound') {
-        const pt = outboundPts[step];
-        if (pt) {
+      // Fase 1: IDA (sequencial, sem sobreposição de ticks)
+      if (delivery.status !== 'returning') {
+        for (const pt of outboundPts) {
+          if (simCancelledRef.current) return;
           await recordCourierPosition({
-            courierId: delivery.courier_id!,
+            courierId: delivery.courier_id,
             deliveryId: delivery.id,
             lat: pt.lat,
             lng: pt.lng,
             phase: 'outbound',
           });
-          await loadState();
-          step++;
-        } else {
-          await markDelivered(delivery.id);
-          playSuccessChime();
-          await loadState();
-          phase = 'return';
-          step = 0;
+          await sleep(320);
         }
-      } else {
-        const pt = returnPts[step];
-        if (pt) {
-          await recordCourierPosition({
-            courierId: delivery.courier_id!,
-            deliveryId: delivery.id,
-            lat: pt.lat,
-            lng: pt.lng,
-            phase: 'return',
-          });
-          await loadState();
-          step++;
-        } else {
-          if (simTimerRef.current) clearInterval(simTimerRef.current);
-          simTimerRef.current = null;
-          await completeReturnToStore(delivery.id);
-          setSimulatingDeliveryId(null);
-          await loadState();
-        }
+
+        if (simCancelledRef.current) return;
+        await markDelivered(delivery.id);
+        await loadState();
+        await sleep(450);
       }
-    }, 550);
+
+      // Fase 2: VOLTA para a loja
+      for (const pt of returnPts) {
+        if (simCancelledRef.current) return;
+        await recordCourierPosition({
+          courierId: delivery.courier_id,
+          deliveryId: delivery.id,
+          lat: pt.lat,
+          lng: pt.lng,
+          phase: 'return',
+        });
+        await sleep(320);
+      }
+
+      if (simCancelledRef.current) return;
+      await completeReturnToStore(delivery.id);
+      playSuccessChime();
+      await loadState();
+    } finally {
+      setSimulatingDeliveryId(null);
+    }
   };
 
   const handleOpenSettings = () => {
@@ -1306,6 +1307,8 @@ export default function StoreDashboardPage() {
                                 type="button"
                                 onClick={async (e) => {
                                   e.stopPropagation();
+                                  simCancelledRef.current = true;
+                                  setSimulatingDeliveryId(null);
                                   await cancelDelivery(del.id);
                                   await loadState();
                                 }}

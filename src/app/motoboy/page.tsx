@@ -47,6 +47,10 @@ export default function MotoboyPwaPage() {
   const alertIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const wakeLockRef = useRef<{ release: () => Promise<void> } | null>(null);
   const geofenceLockRef = useRef<boolean>(false);
+  const lastGpsSentRef = useRef<number>(0);
+  const stateRef = useRef<AppState | null>(null);
+  const activeDeliveryRef = useRef<AppState['deliveries'][number] | null>(null);
+  const autoPilotRef = useRef<boolean>(true);
 
   const loadState = useCallback(async () => {
     const data = await fetchAppState();
@@ -163,11 +167,20 @@ export default function MotoboyPwaPage() {
     };
   }, [currentCourier]);
 
+  const isCourierOnline = Boolean(
+    currentCourier && currentCourier.status !== 'offline'
+  );
+
+  // Mantém refs sincronizadas sem reiniciar o watchPosition a cada evento Realtime
+  useEffect(() => {
+    stateRef.current = state;
+    activeDeliveryRef.current = activeDelivery;
+    autoPilotRef.current = autoPilot;
+  }, [state, activeDelivery, autoPilot]);
+
   // Captura de GPS contínua + Piloto Automático (Geofencing Zero-Touch)
   useEffect(() => {
-    const isOnline = currentCourier && currentCourier.status !== 'offline';
-
-    if (!isOnline || typeof navigator === 'undefined' || !('geolocation' in navigator)) {
+    if (!courierId || !isCourierOnline || typeof navigator === 'undefined' || !('geolocation' in navigator)) {
       if (
         watchIdRef.current !== null &&
         typeof navigator !== 'undefined' &&
@@ -184,71 +197,79 @@ export default function MotoboyPwaPage() {
     setGpsActive(true);
     watchIdRef.current = navigator.geolocation.watchPosition(
       async (pos) => {
+        // Throttle: envia no máximo 1 ponto a cada 4 segundos para evitar sobrecarga/piscadas
+        const now = Date.now();
+        if (now - lastGpsSentRef.current < 4000) return;
+        lastGpsSentRef.current = now;
+
         const lat = pos.coords.latitude;
         const lng = pos.coords.longitude;
         setGpsError('');
 
+        const curState = stateRef.current;
+        const curDelivery = activeDeliveryRef.current;
+
         await recordCourierPosition({
-          courierId: currentCourier.id,
+          courierId,
           deliveryId:
-            activeDelivery &&
-            (activeDelivery.status === 'in_transit' ||
-              activeDelivery.status === 'returning')
-              ? activeDelivery.id
+            curDelivery &&
+            (curDelivery.status === 'in_transit' ||
+              curDelivery.status === 'returning')
+              ? curDelivery.id
               : undefined,
           lat,
           lng,
           phase:
-            activeDelivery?.status === 'returning' ? 'return' : 'outbound',
+            curDelivery?.status === 'returning' ? 'return' : 'outbound',
         });
 
         // Geofencing Automático (Zero-Touch)
-        if (autoPilot && state && activeDelivery && !geofenceLockRef.current) {
+        if (autoPilotRef.current && curState && curDelivery && !geofenceLockRef.current) {
           const distToStore = haversineKm(
             lat,
             lng,
-            state.settings.store_lat,
-            state.settings.store_lng
+            curState.settings.store_lat,
+            curState.settings.store_lng
           );
           const distToCustomer = haversineKm(
             lat,
             lng,
-            activeDelivery.dest_lat,
-            activeDelivery.dest_lng
+            curDelivery.dest_lat,
+            curDelivery.dest_lng
           );
 
           if (
-            activeDelivery.status === 'called' &&
+            curDelivery.status === 'called' &&
             distToStore >= GEO_LEAVE_STORE_KM
           ) {
             geofenceLockRef.current = true;
-            await startDelivery(activeDelivery.id);
+            await startDelivery(curDelivery.id);
             setAutoEventMsg('Saída da loja detectada — entrega iniciada automaticamente!');
             setTimeout(() => {
               geofenceLockRef.current = false;
-            }, 4000);
+            }, 5000);
           } else if (
-            activeDelivery.status === 'in_transit' &&
+            curDelivery.status === 'in_transit' &&
             distToCustomer <= GEO_ARRIVE_CUSTOMER_KM
           ) {
             geofenceLockRef.current = true;
-            await markDelivered(activeDelivery.id);
+            await markDelivered(curDelivery.id);
             playSuccessChime();
             setAutoEventMsg('Chegada no cliente detectada — entrega finalizada automaticamente!');
             setTimeout(() => {
               geofenceLockRef.current = false;
-            }, 4000);
+            }, 5000);
           } else if (
-            activeDelivery.status === 'returning' &&
+            curDelivery.status === 'returning' &&
             distToStore <= GEO_ARRIVE_STORE_KM
           ) {
             geofenceLockRef.current = true;
-            await completeReturnToStore(activeDelivery.id);
+            await completeReturnToStore(curDelivery.id);
             playSuccessChime();
             setAutoEventMsg('Retorno à loja detectado — você voltou para a fila!');
             setTimeout(() => {
               geofenceLockRef.current = false;
-            }, 4000);
+            }, 5000);
           }
         }
 
@@ -264,7 +285,7 @@ export default function MotoboyPwaPage() {
           setGpsError('Aguardando sinal de GPS...');
         }
       },
-      { enableHighAccuracy: true, maximumAge: 3000, timeout: 10000 }
+      { enableHighAccuracy: true, maximumAge: 4000, timeout: 10000 }
     );
 
     return () => {
@@ -273,7 +294,7 @@ export default function MotoboyPwaPage() {
         watchIdRef.current = null;
       }
     };
-  }, [currentCourier, activeDelivery, autoPilot, state, loadState]);
+  }, [courierId, isCourierOnline, loadState]);
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
