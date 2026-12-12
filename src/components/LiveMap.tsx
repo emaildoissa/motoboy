@@ -46,11 +46,14 @@ export default function LiveMap({
       zoomControl: true,
     });
 
-    // Tiles gratuitos oficiais do OpenStreetMap (sem necessidade de API key)
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap contributors',
-      maxZoom: 19,
-    }).addTo(map);
+    // Tiles gratuitos Esri World Street Map (sem API key e sem bloqueio em vercel.app)
+    L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+      {
+        attribution: 'Tiles &copy; Esri',
+        maxZoom: 19,
+      }
+    ).addTo(map);
 
     const group = L.layerGroup().addTo(map);
     mapRef.current = map;
