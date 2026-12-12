@@ -61,23 +61,23 @@ function CustomerTrackingContent() {
 
   if (!state) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-300">
+      <main className="flex min-h-[100dvh] items-center justify-center bg-[var(--color-bg)] text-[var(--color-text-muted)]">
         Carregando rastreio do pedido...
-      </div>
+      </main>
     );
   }
 
   if (!delivery) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-slate-950 p-6 text-center text-slate-200">
-        <Package className="h-12 w-12 text-slate-500" />
-        <h1 className="mt-3 text-lg font-bold text-white">
+      <main className="flex min-h-[100dvh] flex-col items-center justify-center bg-[var(--color-bg)] p-6 text-center text-[var(--color-text)]">
+        <Package className="h-12 w-12 text-[var(--color-text-muted)]" aria-hidden="true" />
+        <h1 className="mt-3 text-lg font-bold text-[var(--color-text-strong)]">
           Pedido não encontrado
         </h1>
-        <p className="mt-1 text-xs text-slate-400">
+        <p className="mt-1 text-xs text-[var(--color-text-muted)]">
           Verifique o código de rastreio ({token}) ou peça um novo link à loja.
         </p>
-      </div>
+      </main>
     );
   }
 
@@ -87,23 +87,23 @@ function CustomerTrackingContent() {
     delivery.status === 'completed';
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100">
+    <div className="flex min-h-[100dvh] flex-col bg-[var(--color-bg)] text-[var(--color-text)]">
       {/* HEADER CLIENTE */}
-      <header className="border-b border-slate-800 bg-slate-950/90 px-4 py-3.5 backdrop-blur">
-        <div className="mx-auto flex max-w-3xl items-center justify-between">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-400">
+      <header className="border-b border-[var(--color-border)] bg-[var(--color-surface)]/95 px-4 py-3.5 backdrop-blur">
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-[var(--color-primary)]">
               {state.settings.store_name}
             </p>
-            <h1 className="text-base font-bold text-white">
+            <h1 className="truncate text-base font-bold text-[var(--color-text-strong)]">
               Rastreio do Pedido #{delivery.tracking_token}
             </h1>
           </div>
           <span
-            className={`rounded-full px-3 py-1 text-xs font-bold ${
+            className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${
               isDelivered
-                ? 'bg-emerald-500/20 text-emerald-400'
-                : 'bg-blue-500/20 text-blue-300'
+                ? 'bg-[var(--color-success-soft)] text-[var(--color-success)]'
+                : 'bg-[var(--color-primary-soft)] text-[var(--color-primary)]'
             }`}
           >
             {isDelivered
@@ -115,77 +115,90 @@ function CustomerTrackingContent() {
         </div>
       </header>
 
-      {/* MAPA AO VIVO */}
-      <div className="relative h-[52vh] min-h-[320px] w-full flex-1">
-        <MapWrapper
-          settings={state.settings}
-          couriers={courier ? [courier] : []}
-          deliveries={[delivery]}
-          locationPoints={state.locationPoints.filter(
-            (p) => p.delivery_id === delivery.id
-          )}
-          focusedDeliveryId={delivery.id}
-        />
-      </div>
+      {/* CONTEÚDO PRINCIPAL */}
+      <main className="flex flex-1 flex-col">
+        <section
+          aria-label="Mapa de rastreio ao vivo"
+          className="relative min-h-[20rem] flex-1"
+        >
+          <h2 className="sr-only">Localização do entregador</h2>
+          <MapWrapper
+            settings={state.settings}
+            couriers={courier ? [courier] : []}
+            deliveries={[delivery]}
+            locationPoints={state.locationPoints.filter(
+              (p) => p.delivery_id === delivery.id
+            )}
+            focusedDeliveryId={delivery.id}
+          />
+        </section>
 
-      {/* CARD INFERIOR DE STATUS & ETA */}
-      <section className="border-t border-slate-800 bg-slate-900 p-4 sm:p-6">
-        <div className="mx-auto max-w-3xl space-y-4">
-          {isDelivered ? (
-            <div className="flex items-center gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4">
-              <CheckCircle2 className="h-8 w-8 shrink-0 text-emerald-400" />
-              <div>
-                <h2 className="text-base font-bold text-white">
-                  Pedido entregue com sucesso!
-                </h2>
-                <p className="text-xs text-slate-300">
-                  Obrigado por pedir com {state.settings.store_name}.
-                </p>
-              </div>
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-2xl border border-slate-800 bg-slate-950 p-3.5">
-                <div className="flex items-center gap-1.5 text-xs text-slate-400">
-                  <Clock className="h-4 w-4 text-amber-400" />
-                  Previsão de Chegada
-                </div>
-                <p className="mt-1 text-2xl font-extrabold text-white">
-                  {etaInfo ? `~${etaInfo.minutes} min` : 'Calculando...'}
-                </p>
-                {etaInfo && (
-                  <p className="text-[11px] text-slate-400">
-                    a {etaInfo.distKm.toFixed(1)} km de você
+        {/* CARD INFERIOR DE STATUS & ETA */}
+        <aside
+          aria-label="Resumo da entrega"
+          className="border-t border-[var(--color-border)] bg-[var(--color-surface)] p-4 sm:p-6"
+        >
+          <div className="mx-auto max-w-3xl space-y-4">
+            {isDelivered ? (
+              <article className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-[var(--color-success-soft)] p-4">
+                <CheckCircle2 className="h-8 w-8 shrink-0 text-[var(--color-success)]" aria-hidden="true" />
+                <div>
+                  <h2 className="text-base font-bold text-[var(--color-text-strong)]">
+                    Pedido entregue com sucesso!
+                  </h2>
+                  <p className="text-xs text-[var(--color-text-muted)]">
+                    Obrigado por pedir com {state.settings.store_name}.
                   </p>
-                )}
-              </div>
-
-              <div className="rounded-2xl border border-slate-800 bg-slate-950 p-3.5">
-                <div className="flex items-center gap-1.5 text-xs text-slate-400">
-                  <Bike className="h-4 w-4 text-blue-400" />
-                  Seu Entregador
                 </div>
-                <p className="mt-1 truncate text-lg font-bold text-white">
-                  {courier?.name || 'Aguardando...'}
-                </p>
-                <p className="text-[11px] text-slate-400">
-                  {courier?.plate ? `Placa ${courier.plate}` : 'Em deslocamento'}
-                </p>
-              </div>
-            </div>
-          )}
+              </article>
+            ) : (
+              <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3.5">
+                  <dt className="flex items-center gap-1.5 text-xs text-[var(--color-text-muted)]">
+                    <Clock className="h-4 w-4 text-[var(--color-primary)]" aria-hidden="true" />
+                    Previsão de Chegada
+                  </dt>
+                  <dd className="mt-1">
+                    <span className="font-mono text-2xl font-extrabold text-[var(--color-text-strong)]">
+                      {etaInfo ? `~${etaInfo.minutes} min` : 'Calculando...'}
+                    </span>
+                    {etaInfo && (
+                      <p className="font-mono text-[11px] text-[var(--color-text-muted)]">
+                        a {etaInfo.distKm.toFixed(1)} km de você
+                      </p>
+                    )}
+                  </dd>
+                </div>
 
-          <div className="flex items-start gap-2 rounded-xl bg-slate-950/70 p-3 text-xs text-slate-300">
-            <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
-            <div>
-              <span className="font-semibold text-white">
-                {delivery.customer_name}
-              </span>{' '}
-              — {delivery.destination_address}
-            </div>
+                <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3.5">
+                  <dt className="flex items-center gap-1.5 text-xs text-[var(--color-text-muted)]">
+                    <Bike className="h-4 w-4 text-[var(--color-primary)]" aria-hidden="true" />
+                    Seu Entregador
+                  </dt>
+                  <dd className="mt-1">
+                    <span className="block truncate text-lg font-bold text-[var(--color-text-strong)]">
+                      {courier?.name || 'Aguardando...'}
+                    </span>
+                    <p className="font-mono text-[11px] text-[var(--color-text-muted)]">
+                      {courier?.plate ? `Placa ${courier.plate}` : 'Em deslocamento'}
+                    </p>
+                  </dd>
+                </div>
+              </dl>
+            )}
+
+            <address className="flex items-start gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3 text-xs not-italic text-[var(--color-text-muted)]">
+              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-danger)]" aria-hidden="true" />
+              <span>
+                <strong className="text-[var(--color-text-strong)]">
+                  {delivery.customer_name}
+                </strong>{' '}
+                — {delivery.destination_address}
+              </span>
+            </address>
           </div>
-        </div>
-      </section>
+        </aside>
+      </main>
     </div>
   );
 }

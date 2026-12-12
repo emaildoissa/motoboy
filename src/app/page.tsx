@@ -476,534 +476,571 @@ export default function StoreDashboardPage() {
 
   if (!state) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#FAFAFA] text-[#52525B]">
+      <main className="flex min-h-[100dvh] items-center justify-center bg-[var(--color-bg)] text-[var(--color-text-muted)]">
         Carregando Torre de Controle...
-      </div>
+      </main>
     );
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#FAFAFA] text-[#0F172A]">
-      {/* TOPBAR — ESTILO DOCUFORGE */}
-      <header className="sticky top-0 z-30 border-b border-[#E4E4E7] bg-white/95 backdrop-blur-md">
+    <div className="flex min-h-[100dvh] flex-col bg-[var(--color-bg)] text-[var(--color-text)]">
+      {/* TOPBAR SEMÂNTICA */}
+      <header className="sticky top-0 z-30 border-b border-[var(--color-border)] bg-[var(--color-surface)]/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#2563EB] text-white shadow-sm">
+          <div className="flex min-w-0 items-center gap-3">
+            <span
+              aria-hidden="true"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--color-primary)] text-white"
+            >
               <Bike className="h-5 w-5 stroke-[2.25]" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-base font-bold tracking-tight text-[#0A0A0A] sm:text-lg">
+            </span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="truncate font-bold tracking-tight text-[var(--color-text-strong)] text-[length:var(--text-title)]">
                   {state.settings.store_name}
                 </h1>
                 <span
                   className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
                     isSupabaseConfigured
-                      ? 'border-[#BBF7D0] bg-[#F0FDF4] text-[#16A34A]'
-                      : 'border-[#FED7AA] bg-[#FFF7ED] text-[#CA8A04]'
+                      ? 'border-emerald-200 bg-[var(--color-success-soft)] text-[var(--color-success)]'
+                      : 'border-amber-200 bg-[var(--color-warning-soft)] text-[var(--color-warning)]'
                   }`}
                 >
-                  <Radio className="h-3 w-3" />
+                  <Radio className="h-3 w-3" aria-hidden="true" />
                   {isSupabaseConfigured ? 'Supabase Ao Vivo' : 'Modo Demo Local'}
                 </span>
               </div>
-              <p className="text-xs text-[#6B7280]">
+              <p className="text-xs text-[var(--color-text-muted)]">
                 Torre de Controle • Gestão de Motoboys & Rastreio
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <nav
+            aria-label="Ações principais da loja"
+            className="flex flex-wrap items-center gap-2"
+          >
             <a
               href="/motoboy"
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] shadow-2xs transition hover:border-[#D4D4D8] hover:bg-[#F4F4F5]"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-xs font-semibold text-[var(--color-text)] transition hover:border-[var(--color-border-strong)] hover:bg-[var(--color-surface-subtle)]"
             >
-              <Smartphone className="h-4 w-4 text-[#2563EB]" />
-              App do Motoboy (PWA)
-              <ExternalLink className="h-3 w-3 text-[#6B7280]" />
+              <Smartphone className="h-4 w-4 text-[var(--color-primary)]" aria-hidden="true" />
+              <span>App Motoboy</span>
+              <ExternalLink className="h-3 w-3 text-[var(--color-text-muted)]" aria-hidden="true" />
             </a>
 
             <button
+              type="button"
               onClick={() => setShowFinanceModal(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] shadow-2xs transition hover:border-[#D4D4D8] hover:bg-[#F4F4F5]"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-xs font-semibold text-[var(--color-text)] transition hover:border-[var(--color-border-strong)] hover:bg-[var(--color-surface-subtle)]"
             >
-              <DollarSign className="h-4 w-4 text-[#16A34A]" />
+              <DollarSign className="h-4 w-4 text-[var(--color-success)]" aria-hidden="true" />
               Fechamento
             </button>
 
             <button
+              type="button"
               onClick={() => setShowNewCourierModal(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] shadow-2xs transition hover:border-[#D4D4D8] hover:bg-[#F4F4F5]"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-xs font-semibold text-[var(--color-text)] transition hover:border-[var(--color-border-strong)] hover:bg-[var(--color-surface-subtle)]"
             >
-              <UserPlus className="h-4 w-4 text-[#2563EB]" />
+              <UserPlus className="h-4 w-4 text-[var(--color-primary)]" aria-hidden="true" />
               Motoboy
             </button>
 
             <button
+              type="button"
               onClick={handleOpenSettings}
-              className="inline-flex items-center justify-center rounded-lg border border-[#E4E4E7] bg-white p-2 text-[#52525B] shadow-2xs transition hover:bg-[#F4F4F5] hover:text-[#0A0A0A]"
-              title="Configurações"
+              aria-label="Configurações da loja"
+              className="inline-flex items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-[var(--color-text-muted)] transition hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-text-strong)]"
             >
-              <Settings className="h-4 w-4" />
+              <Settings className="h-4 w-4" aria-hidden="true" />
             </button>
 
             {!isSupabaseConfigured && (
               <button
+                type="button"
                 onClick={() => {
                   resetDemoData();
                   loadState();
                 }}
-                className="inline-flex items-center justify-center rounded-lg border border-[#E4E4E7] bg-white p-2 text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#0A0A0A]"
-                title="Resetar dados de demonstração"
+                aria-label="Resetar dados de demonstração"
+                className="inline-flex items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-[var(--color-text-muted)] transition hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-text-strong)]"
               >
-                <RotateCcw className="h-4 w-4" />
+                <RotateCcw className="h-4 w-4" aria-hidden="true" />
               </button>
             )}
 
             <button
+              type="button"
               onClick={() => openDispatchForCourier()}
               disabled={!pontaCourier && state.couriers.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#1D4ED8] disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--color-primary)] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[var(--color-primary-hover)] disabled:opacity-40"
             >
-              <Plus className="h-4 w-4 stroke-[2.5]" />
+              <Plus className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
               Despachar Pedido
             </button>
-          </div>
+          </nav>
         </div>
       </header>
 
-      {/* FAIXA DE KPIS */}
-      <section className="mx-auto w-full max-w-[1600px] px-4 pt-4 sm:px-6">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <div className="rounded-xl border border-[#E4E4E7] bg-white p-4 shadow-2xs">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-[#6B7280]">
-                Na Fila (Disponíveis)
-              </span>
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#F0FDF4] text-[#16A34A]">
-                <Users className="h-4 w-4" />
+      {/* CONTEÚDO PRINCIPAL */}
+      <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-4 px-4 py-4 sm:px-6">
+        {/* KPIs COM GRID INTRÍNSECO */}
+        <section aria-label="Indicadores do turno">
+          <h2 className="sr-only">Indicadores do turno</h2>
+          <dl className="kpi-grid">
+            <article className="flex flex-col justify-between gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-xs font-medium text-[var(--color-text-muted)]">
+                  Na Fila (Disponíveis)
+                </dt>
+                <Users className="h-4 w-4 text-[var(--color-success)]" aria-hidden="true" />
               </div>
-            </div>
-            <div className="mt-2 flex items-baseline justify-between">
-              <span className="font-mono text-2xl font-bold text-[#0A0A0A]">
-                {kpis.inQueue}
-              </span>
-              <span className="truncate rounded-md bg-[#FFF7ED] px-2 py-0.5 text-xs font-semibold text-[#CA8A04]">
-                {pontaCourier ? `Ponta: ${pontaCourier.name.split(' ')[0]}` : 'Fila vazia'}
-              </span>
-            </div>
-          </div>
+              <dd className="flex items-baseline justify-between gap-2">
+                <span className="font-mono font-bold text-[var(--color-text-strong)] text-[length:var(--text-kpi)]">
+                  {kpis.inQueue}
+                </span>
+                <span className="truncate rounded-md bg-[var(--color-warning-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--color-warning)]">
+                  {pontaCourier ? `Ponta: ${pontaCourier.name.split(' ')[0]}` : 'Fila vazia'}
+                </span>
+              </dd>
+            </article>
 
-          <div className="rounded-xl border border-[#E4E4E7] bg-white p-4 shadow-2xs">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-[#6B7280]">
-                Entregas em Andamento
-              </span>
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#2563EB]">
-                <Navigation className="h-4 w-4" />
+            <article className="flex flex-col justify-between gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-xs font-medium text-[var(--color-text-muted)]">
+                  Entregas em Andamento
+                </dt>
+                <Navigation className="h-4 w-4 text-[var(--color-primary)]" aria-hidden="true" />
               </div>
-            </div>
-            <div className="mt-2 flex items-baseline justify-between">
-              <span className="font-mono text-2xl font-bold text-[#0A0A0A]">
-                {kpis.activeCount}
-              </span>
-              <span className="text-xs text-[#6B7280]">
-                {state.deliveries.length} no turno
-              </span>
-            </div>
-          </div>
+              <dd className="flex items-baseline justify-between gap-2">
+                <span className="font-mono font-bold text-[var(--color-text-strong)] text-[length:var(--text-kpi)]">
+                  {kpis.activeCount}
+                </span>
+                <span className="text-xs text-[var(--color-text-muted)]">
+                  {state.deliveries.length} no turno
+                </span>
+              </dd>
+            </article>
 
-          <div className="rounded-xl border border-[#E4E4E7] bg-white p-4 shadow-2xs">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-[#6B7280]">
-                KM Rodados no Turno
-              </span>
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-purple-50 text-[#7C3AED]">
-                <MapPin className="h-4 w-4" />
+            <article className="flex flex-col justify-between gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-xs font-medium text-[var(--color-text-muted)]">
+                  KM Rodados no Turno
+                </dt>
+                <MapPin className="h-4 w-4 text-[var(--color-return)]" aria-hidden="true" />
               </div>
-            </div>
-            <div className="mt-2 flex items-baseline justify-between">
-              <span className="font-mono text-2xl font-bold text-[#0A0A0A]">
-                {(kpis.kmOutbound + kpis.kmReturn).toFixed(1)} km
-              </span>
-              <span className="font-mono text-[11px] text-[#6B7280]">
-                Ida {kpis.kmOutbound.toFixed(1)} • Volta {kpis.kmReturn.toFixed(1)}
-              </span>
-            </div>
-          </div>
+              <dd className="flex items-baseline justify-between gap-2">
+                <span className="font-mono font-bold text-[var(--color-text-strong)] text-[length:var(--text-kpi)]">
+                  {(kpis.kmOutbound + kpis.kmReturn).toFixed(1)} km
+                </span>
+                <span className="font-mono text-[11px] text-[var(--color-text-muted)]">
+                  Ida {kpis.kmOutbound.toFixed(1)} • Volta {kpis.kmReturn.toFixed(1)}
+                </span>
+              </dd>
+            </article>
 
-          <div className="rounded-xl border border-[#E4E4E7] bg-white p-4 shadow-2xs">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-[#6B7280]">
-                Total a Pagar (Frota)
-              </span>
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#F0FDF4] text-[#16A34A]">
-                <DollarSign className="h-4 w-4" />
+            <article className="flex flex-col justify-between gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-xs font-medium text-[var(--color-text-muted)]">
+                  Total a Pagar (Frota)
+                </dt>
+                <DollarSign className="h-4 w-4 text-[var(--color-success)]" aria-hidden="true" />
               </div>
-            </div>
-            <div className="mt-2 flex items-baseline justify-between">
-              <span className="font-mono text-2xl font-bold text-[#16A34A]">
-                {formatBRL(kpis.totalFee)}
-              </span>
-              <span className="rounded-md border border-[#E4E4E7] bg-[#F4F4F5] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#52525B]">
-                {state.settings.billing_mode === 'round_trip'
-                  ? 'Ida e Volta'
-                  : 'Só Ida'}
-              </span>
-            </div>
-          </div>
-        </div>
-      </section>
+              <dd className="flex items-baseline justify-between gap-2">
+                <span className="font-mono font-bold text-[var(--color-success)] text-[length:var(--text-kpi)]">
+                  {formatBRL(kpis.totalFee)}
+                </span>
+                <span className="rounded-md border border-[var(--color-border)] bg-[var(--color-surface-subtle)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
+                  {state.settings.billing_mode === 'round_trip'
+                    ? 'Ida e Volta'
+                    : 'Só Ida'}
+                </span>
+              </dd>
+            </article>
+          </dl>
+        </section>
 
-      {/* ÁREA PRINCIPAL: MAPA + COLUNA OPERACIONAL */}
-      <main className="mx-auto grid w-full max-w-[1600px] flex-1 grid-cols-1 gap-4 p-4 sm:px-6 lg:grid-cols-12">
-        {/* MAPA AO VIVO */}
-        <div className="relative min-h-[440px] overflow-hidden rounded-xl border border-[#E4E4E7] bg-white shadow-2xs lg:col-span-7 xl:col-span-8 lg:min-h-[600px]">
-          <MapWrapper
-            settings={state.settings}
-            couriers={state.couriers}
-            deliveries={state.deliveries}
-            locationPoints={state.locationPoints}
-            focusedDeliveryId={focusedDeliveryId}
-            plannedRoutes={plannedRoutes}
-          />
+        {/* MACRO-LAYOUT: MAPA + PAINEL LATERAL */}
+        <div className="control-tower-grid flex-1">
+          {/* MAPA AO VIVO */}
+          <section
+            aria-label="Mapa ao vivo da frota"
+            className="relative min-h-[24rem] overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] lg:min-h-[38rem]"
+          >
+            <h2 className="sr-only">Mapa ao vivo</h2>
+            <MapWrapper
+              settings={state.settings}
+              couriers={state.couriers}
+              deliveries={state.deliveries}
+              locationPoints={state.locationPoints}
+              focusedDeliveryId={focusedDeliveryId}
+              plannedRoutes={plannedRoutes}
+            />
 
-          {/* Legenda Flutuante */}
-          <div className="pointer-events-none absolute bottom-3 left-3 z-[400] flex flex-wrap gap-2.5 rounded-lg border border-[#E4E4E7] bg-white/95 px-3 py-2 text-[11px] font-medium text-[#0F172A] shadow-sm backdrop-blur-md">
-            <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#16A34A]" /> Na Fila
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#CA8A04]" /> Chamado
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#2563EB]" /> Em Entrega
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#7C3AED]" /> Retornando
-            </span>
-          </div>
-        </div>
-
-        {/* COLUNA DIREITA: FILA E ENTREGAS */}
-        <div className="flex flex-col overflow-hidden rounded-xl border border-[#E4E4E7] bg-white shadow-2xs lg:col-span-5 xl:col-span-4">
-          {/* Tabs */}
-          <div className="grid grid-cols-3 gap-1 border-b border-[#E4E4E7] bg-[#FAFAFA] p-1.5">
-            <button
-              onClick={() => setRightTab('queue')}
-              className={`rounded-lg py-2 text-[11px] font-semibold transition ${
-                rightTab === 'queue'
-                  ? 'bg-white text-[#2563EB] shadow-2xs border border-[#E4E4E7]'
-                  : 'text-[#6B7280] hover:text-[#0F172A]'
-              }`}
+            <ul
+              aria-label="Legenda de status no mapa"
+              className="pointer-events-none absolute bottom-3 left-3 z-[400] flex flex-wrap gap-2.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)]/95 px-3 py-2 text-[11px] font-medium text-[var(--color-text)] backdrop-blur-md"
             >
-              Fila ({queuedCouriers.length})
-            </button>
-            <button
-              onClick={() => setRightTab('deliveries')}
-              className={`rounded-lg py-2 text-[11px] font-semibold transition ${
-                rightTab === 'deliveries'
-                  ? 'bg-white text-[#2563EB] shadow-2xs border border-[#E4E4E7]'
-                  : 'text-[#6B7280] hover:text-[#0F172A]'
-              }`}
-            >
-              Ativas ({activeDeliveries.length})
-            </button>
-            <button
-              onClick={() => setRightTab('history')}
-              className={`rounded-lg py-2 text-[11px] font-semibold transition ${
-                rightTab === 'history'
-                  ? 'bg-white text-[#2563EB] shadow-2xs border border-[#E4E4E7]'
-                  : 'text-[#6B7280] hover:text-[#0F172A]'
-              }`}
-            >
-              Histórico ({historyDeliveries.length})
-            </button>
-          </div>
+              <li className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-[var(--color-success)]" aria-hidden="true" />
+                Na Fila
+              </li>
+              <li className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-[var(--color-warning)]" aria-hidden="true" />
+                Chamado
+              </li>
+              <li className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-[var(--color-primary)]" aria-hidden="true" />
+                Em Entrega
+              </li>
+              <li className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-[var(--color-return)]" aria-hidden="true" />
+                Retornando
+              </li>
+            </ul>
+          </section>
 
-          <div className="flex-1 space-y-3 overflow-y-auto p-3.5 max-h-[580px]">
-            {rightTab === 'queue' ? (
-              <>
-                {/* DESTAQUE #1 PONTA DA FILA */}
-                {pontaCourier ? (
-                  <div className="rounded-xl border border-[#BFDBFE] bg-[#EFF6FF]/70 p-4">
-                    <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#2563EB] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white">
-                        <Sparkles className="h-3 w-3" /> #1 Ponta da Fila
-                      </span>
-                      <span className="font-mono text-xs text-[#52525B]">
-                        {pontaCourier.plate}
-                      </span>
-                    </div>
-                    <h3 className="mt-2.5 text-lg font-bold text-[#0A0A0A]">
-                      {pontaCourier.name}
-                    </h3>
-                    <p className="text-xs text-[#52525B]">
-                      Pronto na loja aguardando próximo pedido
+          {/* PAINEL OPERACIONAL LATERAL */}
+          <aside
+            aria-label="Operação da fila e entregas"
+            className="flex flex-col overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]"
+          >
+            <nav
+              aria-label="Alternar visão operacional"
+              className="grid grid-cols-3 gap-1 border-b border-[var(--color-border)] bg-[var(--color-bg)] p-1.5"
+            >
+              <button
+                type="button"
+                aria-pressed={rightTab === 'queue'}
+                onClick={() => setRightTab('queue')}
+                className={`rounded-lg py-2 text-xs font-semibold transition ${
+                  rightTab === 'queue'
+                    ? 'border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-primary)]'
+                    : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-strong)]'
+                }`}
+              >
+                Fila ({queuedCouriers.length})
+              </button>
+              <button
+                type="button"
+                aria-pressed={rightTab === 'deliveries'}
+                onClick={() => setRightTab('deliveries')}
+                className={`rounded-lg py-2 text-xs font-semibold transition ${
+                  rightTab === 'deliveries'
+                    ? 'border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-primary)]'
+                    : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-strong)]'
+                }`}
+              >
+                Ativas ({activeDeliveries.length})
+              </button>
+              <button
+                type="button"
+                aria-pressed={rightTab === 'history'}
+                onClick={() => setRightTab('history')}
+                className={`rounded-lg py-2 text-xs font-semibold transition ${
+                  rightTab === 'history'
+                    ? 'border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-primary)]'
+                    : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-strong)]'
+                }`}
+              >
+                Histórico ({historyDeliveries.length})
+              </button>
+            </nav>
+
+            <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-3.5 lg:max-h-[36rem]">
+              {rightTab === 'queue' ? (
+                <>
+                  {pontaCourier ? (
+                    <article className="rounded-xl border border-blue-200 bg-[var(--color-primary-soft)] p-4">
+                      <header className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-primary)] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white">
+                          <Sparkles className="h-3 w-3" aria-hidden="true" /> #1 Ponta da Fila
+                        </span>
+                        <span className="font-mono text-xs text-[var(--color-text-muted)]">
+                          {pontaCourier.plate}
+                        </span>
+                      </header>
+                      <h2 className="mt-2.5 text-lg font-bold text-[var(--color-text-strong)]">
+                        {pontaCourier.name}
+                      </h2>
+                      <p className="text-xs text-[var(--color-text-muted)]">
+                        Pronto na loja aguardando próximo pedido
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => openDispatchForCourier(pontaCourier.id)}
+                        className="mt-3.5 flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--color-primary)] py-2.5 text-xs font-semibold text-white transition hover:bg-[var(--color-primary-hover)]"
+                      >
+                        <Radio className="h-4 w-4" aria-hidden="true" />
+                        Chamar Ponta & Despachar Pedido
+                      </button>
+                    </article>
+                  ) : (
+                    <p className="rounded-xl border border-dashed border-[var(--color-border-strong)] bg-[var(--color-bg)] p-5 text-center text-xs text-[var(--color-text-muted)]">
+                      Nenhum motoboy na fila no momento. Coloque um motoboy online abaixo ou pelo App PWA.
                     </p>
-                    <button
-                      onClick={() => openDispatchForCourier(pontaCourier.id)}
-                      className="mt-3.5 flex w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#1D4ED8]"
-                    >
-                      <Radio className="h-4 w-4" />
-                      Chamar Ponta & Despachar Pedido
-                    </button>
-                  </div>
-                ) : (
-                  <div className="rounded-xl border border-dashed border-[#D4D4D8] bg-[#FAFAFA] p-5 text-center text-xs text-[#6B7280]">
-                    Nenhum motoboy na fila no momento. Coloque um motoboy online abaixo ou pelo App PWA.
-                  </div>
-                )}
+                  )}
 
-                {/* LISTA COMPLETA DA FROTA */}
-                <div className="space-y-2 pt-1">
-                  <h4 className="px-1 text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">
-                    Frota Completa ({state.couriers.length})
-                  </h4>
-                  {state.couriers.map((c) => {
-                    const queueIdx = queuedCouriers.findIndex((q) => q.id === c.id);
-                    const badge = STATUS_BADGE[c.status] || STATUS_BADGE.offline;
-                    return (
-                      <div
-                        key={c.id}
-                        className="flex items-center justify-between rounded-xl border border-[#E4E4E7] bg-[#FAFAFA]/60 p-3 transition hover:border-[#D4D4D8] hover:bg-white"
-                      >
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            {queueIdx >= 0 && (
-                              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#EFF6FF] font-mono text-[11px] font-bold text-[#2563EB]">
-                                {queueIdx + 1}
+                  <section aria-label="Frota completa" className="space-y-2 pt-1">
+                    <h2 className="px-1 text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
+                      Frota Completa ({state.couriers.length})
+                    </h2>
+                    <ul className="space-y-2">
+                      {state.couriers.map((c) => {
+                        const queueIdx = queuedCouriers.findIndex((q) => q.id === c.id);
+                        const badge = STATUS_BADGE[c.status] || STATUS_BADGE.offline;
+                        return (
+                          <li
+                            key={c.id}
+                            className="flex items-center justify-between gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3 transition hover:border-[var(--color-border-strong)] hover:bg-[var(--color-surface)]"
+                          >
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2">
+                                {queueIdx >= 0 && (
+                                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary-soft)] font-mono text-[11px] font-bold text-[var(--color-primary)]">
+                                    {queueIdx + 1}
+                                  </span>
+                                )}
+                                <h3 className="truncate text-sm font-semibold text-[var(--color-text-strong)]">
+                                  {c.name}
+                                </h3>
+                              </div>
+                              <div className="mt-1 flex flex-wrap items-center gap-2">
+                                <span
+                                  className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold ${badge.classes}`}
+                                >
+                                  {badge.label}
+                                </span>
+                                <span className="font-mono text-[11px] text-[var(--color-text-muted)]">
+                                  PIN: {c.pin}
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="flex shrink-0 items-center gap-1.5">
+                              {c.status === 'offline' ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={async () => {
+                                      await setCourierQueueStatus(c.id, 'in_queue');
+                                      await loadState();
+                                    }}
+                                    className="rounded-lg border border-emerald-200 bg-[var(--color-success-soft)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--color-success)] hover:bg-emerald-100"
+                                  >
+                                    Entrar Fila
+                                  </button>
+                                  <button
+                                    type="button"
+                                    aria-label={`Remover ${c.name}`}
+                                    onClick={async () => {
+                                      await deleteCourier(c.id);
+                                      await loadState();
+                                    }}
+                                    className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-1.5 text-[var(--color-text-muted)] hover:border-red-200 hover:bg-[var(--color-danger-soft)] hover:text-[var(--color-danger)]"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                  </button>
+                                </>
+                              ) : c.status === 'in_queue' ? (
+                                <button
+                                  type="button"
+                                  onClick={() => openDispatchForCourier(c.id)}
+                                  className="rounded-lg border border-blue-200 bg-[var(--color-primary-soft)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--color-primary)] hover:bg-blue-100"
+                                >
+                                  Chamar
+                                </button>
+                              ) : null}
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </section>
+                </>
+              ) : rightTab === 'deliveries' ? (
+                activeDeliveries.length === 0 ? (
+                  <p className="rounded-xl border border-dashed border-[var(--color-border-strong)] bg-[var(--color-bg)] p-6 text-center text-xs text-[var(--color-text-muted)]">
+                    Nenhuma entrega ativa agora. Clique em <strong>Despachar Pedido</strong> para chamar o ponta da fila.
+                  </p>
+                ) : (
+                  <ul className="space-y-3">
+                    {activeDeliveries.map((del) => {
+                      const courier = state.couriers.find(
+                        (c) => c.id === del.courier_id
+                      );
+                      const isSimulating = simulatingDeliveryId === del.id;
+                      return (
+                        <li key={del.id}>
+                          <article
+                            onClick={() => setFocusedDeliveryId(del.id)}
+                            className={`cursor-pointer rounded-xl border p-3.5 transition ${
+                              focusedDeliveryId === del.id
+                                ? 'border-[var(--color-primary)] bg-[var(--color-primary-soft)]/40'
+                                : 'border-[var(--color-border)] bg-[var(--color-surface)] hover:border-[var(--color-border-strong)]'
+                            }`}
+                          >
+                            <header className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <h3 className="truncate text-sm font-bold text-[var(--color-text-strong)]">
+                                  {del.customer_name}
+                                </h3>
+                                <p className="text-xs text-[var(--color-text-muted)]">
+                                  {del.destination_address}
+                                </p>
+                              </div>
+                              <span className="shrink-0 rounded-full bg-[var(--color-primary-soft)] px-2 py-0.5 text-[10px] font-bold uppercase text-[var(--color-primary)]">
+                                {del.status === 'called'
+                                  ? 'Aguardando Retirada'
+                                  : del.status === 'in_transit'
+                                  ? 'Em Rota (Ida)'
+                                  : 'Retornando'}
                               </span>
-                            )}
-                            <span className="truncate text-sm font-semibold text-[#0A0A0A]">
-                              {c.name}
-                            </span>
-                          </div>
-                          <div className="mt-1 flex items-center gap-2">
-                            <span
-                              className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold ${badge.classes}`}
-                            >
-                              {badge.label}
-                            </span>
-                            <span className="font-mono text-[11px] text-[#6B7280]">
-                              PIN: {c.pin}
-                            </span>
-                          </div>
-                        </div>
+                            </header>
 
-                        <div className="flex items-center gap-1.5">
-                          {c.status === 'offline' ? (
-                            <>
-                              <button
-                                onClick={async () => {
-                                  await setCourierQueueStatus(c.id, 'in_queue');
-                                  await loadState();
-                                }}
-                                className="rounded-lg border border-[#BBF7D0] bg-[#F0FDF4] px-2.5 py-1.5 text-[11px] font-semibold text-[#16A34A] hover:bg-emerald-100"
-                              >
-                                Entrar Fila
-                              </button>
-                              <button
-                                onClick={async () => {
-                                  await deleteCourier(c.id);
-                                  await loadState();
-                                }}
-                                className="rounded-lg border border-[#E4E4E7] bg-white p-1.5 text-[#6B7280] hover:border-red-200 hover:bg-[#FEF2F2] hover:text-[#DC2626]"
-                                title="Remover motoboy"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
-                            </>
-                          ) : c.status === 'in_queue' ? (
-                            <button
-                              onClick={() => openDispatchForCourier(c.id)}
-                              className="rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-1.5 text-[11px] font-semibold text-[#2563EB] hover:bg-blue-100"
-                            >
-                              Chamar
-                            </button>
-                          ) : null}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </>
-            ) : rightTab === 'deliveries' ? (
-              <>
-                {activeDeliveries.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-[#D4D4D8] bg-[#FAFAFA] p-6 text-center text-xs text-[#6B7280]">
-                    Nenhuma entrega ativa agora. Clique em <b>Despachar Pedido</b> para chamar o ponta da fila.
-                  </div>
-                ) : (
-                  activeDeliveries.map((del) => {
-                    const courier = state.couriers.find(
-                      (c) => c.id === del.courier_id
-                    );
-                    const isSimulating = simulatingDeliveryId === del.id;
-                    return (
-                      <div
-                        key={del.id}
-                        onClick={() => setFocusedDeliveryId(del.id)}
-                        className={`cursor-pointer rounded-xl border p-3.5 transition ${
-                          focusedDeliveryId === del.id
-                            ? 'border-[#2563EB] bg-[#EFF6FF]/40'
-                            : 'border-[#E4E4E7] bg-white hover:border-[#D4D4D8]'
-                        }`}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <h4 className="text-sm font-bold text-[#0A0A0A]">
-                              {del.customer_name}
-                            </h4>
-                            <p className="text-xs text-[#52525B]">
-                              {del.destination_address}
+                            <p className="mt-2.5 flex flex-wrap items-center justify-between gap-1 rounded-lg bg-[var(--color-surface-subtle)] px-3 py-2 text-xs">
+                              <span className="text-[var(--color-text)]">
+                                🏍️ <strong>{courier?.name || '—'}</strong>
+                              </span>
+                              <span className="font-mono text-[var(--color-text-muted)]">
+                                Ida: <strong>{Number(del.km_outbound).toFixed(2)}km</strong> • Volta:{' '}
+                                <strong>{Number(del.km_return).toFixed(2)}km</strong>
+                              </span>
                             </p>
-                          </div>
-                          <span className="rounded-full bg-[#EFF6FF] px-2 py-0.5 text-[10px] font-bold uppercase text-[#2563EB]">
-                            {del.status === 'called'
-                              ? 'Aguardando Retirada'
-                              : del.status === 'in_transit'
-                              ? 'Em Rota (Ida)'
-                              : 'Retornando'}
-                          </span>
-                        </div>
 
-                        <div className="mt-2.5 flex items-center justify-between rounded-lg bg-[#F4F4F5] px-3 py-2 text-xs">
-                          <span className="text-[#0F172A]">
-                            🏍️ <b>{courier?.name || '—'}</b>
-                          </span>
-                          <span className="font-mono text-[#52525B]">
-                            Ida: <b>{Number(del.km_outbound).toFixed(2)}km</b> • Volta:{' '}
-                            <b>{Number(del.km_return).toFixed(2)}km</b>
-                          </span>
-                        </div>
+                            <div className="mt-3 grid grid-cols-3 gap-1.5">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleCopyTrackingLink(del);
+                                }}
+                                className="flex items-center justify-center gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] py-1.5 text-[11px] font-semibold text-[var(--color-text)] hover:bg-[var(--color-surface-subtle)]"
+                              >
+                                {copiedId === del.id ? (
+                                  <>
+                                    <Check className="h-3.5 w-3.5 text-[var(--color-success)]" aria-hidden="true" />
+                                    Copiado
+                                  </>
+                                ) : (
+                                  <>
+                                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                                    Link
+                                  </>
+                                )}
+                              </button>
 
-                        {/* Ações de Link do Cliente + Simulador */}
-                        <div className="mt-3 grid grid-cols-3 gap-1.5">
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleCopyTrackingLink(del);
-                            }}
-                            className="flex items-center justify-center gap-1 rounded-lg border border-[#E4E4E7] bg-white py-1.5 text-[11px] font-semibold text-[#0F172A] hover:bg-[#F4F4F5]"
-                          >
-                            {copiedId === del.id ? (
-                              <>
-                                <Check className="h-3.5 w-3.5 text-[#16A34A]" /> Copiado
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="h-3.5 w-3.5" /> Link
-                              </>
-                            )}
-                          </button>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleSendWhatsApp(del);
+                                }}
+                                className="flex items-center justify-center gap-1 rounded-lg border border-emerald-200 bg-[var(--color-success-soft)] py-1.5 text-[11px] font-semibold text-[var(--color-success)] hover:bg-emerald-100"
+                              >
+                                <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                                WhatsApp
+                              </button>
 
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleSendWhatsApp(del);
-                            }}
-                            className="flex items-center justify-center gap-1 rounded-lg border border-[#BBF7D0] bg-[#F0FDF4] py-1.5 text-[11px] font-semibold text-[#16A34A] hover:bg-emerald-100"
-                          >
-                            <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
-                          </button>
+                              <a
+                                href={`/rastreio/${del.tracking_token}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                onClick={(e) => e.stopPropagation()}
+                                className="flex items-center justify-center gap-1 rounded-lg border border-blue-200 bg-[var(--color-primary-soft)] py-1.5 text-[11px] font-semibold text-[var(--color-primary)] hover:bg-blue-100"
+                              >
+                                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                                Ver Mapa
+                              </a>
+                            </div>
 
-                          <a
-                            href={`/rastreio/${del.tracking_token}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            onClick={(e) => e.stopPropagation()}
-                            className="flex items-center justify-center gap-1 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] py-1.5 text-[11px] font-semibold text-[#2563EB] hover:bg-blue-100"
-                          >
-                            <ExternalLink className="h-3.5 w-3.5" /> Ver Mapa
-                          </a>
-                        </div>
-
-                        <div className="mt-2 flex gap-1.5">
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleSimulateDelivery(del);
-                            }}
-                            disabled={isSimulating}
-                            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#FED7AA] bg-[#FFF7ED] py-1.5 text-[11px] font-semibold text-[#CA8A04] transition hover:bg-amber-100 disabled:opacity-50"
-                          >
-                            <Play className="h-3.5 w-3.5" />
-                            {isSimulating
-                              ? 'Simulando GPS pelas ruas...'
-                              : 'Simular Rota Real'}
-                          </button>
-                          <button
-                            onClick={async (e) => {
-                              e.stopPropagation();
-                              await cancelDelivery(del.id);
-                              await loadState();
-                            }}
-                            className="rounded-lg border border-red-200 bg-[#FEF2F2] px-2.5 py-1.5 text-[11px] font-semibold text-[#DC2626] hover:bg-red-100"
-                            title="Cancelar entrega e devolver motoboy para a fila"
-                          >
-                            Cancelar
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-              </>
-            ) : (
-              <>
-                {historyDeliveries.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-[#D4D4D8] bg-[#FAFAFA] p-6 text-center text-xs text-[#6B7280]">
-                    Nenhuma entrega concluída ainda neste turno.
-                  </div>
-                ) : (
-                  historyDeliveries.map((del) => {
+                            <div className="mt-2 flex gap-1.5">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleSimulateDelivery(del);
+                                }}
+                                disabled={isSimulating}
+                                className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-amber-200 bg-[var(--color-warning-soft)] py-1.5 text-[11px] font-semibold text-[var(--color-warning)] transition hover:bg-amber-100 disabled:opacity-50"
+                              >
+                                <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                                {isSimulating
+                                  ? 'Simulando GPS pelas ruas...'
+                                  : 'Simular Rota Real'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={async (e) => {
+                                  e.stopPropagation();
+                                  await cancelDelivery(del.id);
+                                  await loadState();
+                                }}
+                                className="rounded-lg border border-red-200 bg-[var(--color-danger-soft)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--color-danger)] hover:bg-red-100"
+                              >
+                                Cancelar
+                              </button>
+                            </div>
+                          </article>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )
+              ) : historyDeliveries.length === 0 ? (
+                <p className="rounded-xl border border-dashed border-[var(--color-border-strong)] bg-[var(--color-bg)] p-6 text-center text-xs text-[var(--color-text-muted)]">
+                  Nenhuma entrega concluída ainda neste turno.
+                </p>
+              ) : (
+                <ul className="space-y-2">
+                  {historyDeliveries.map((del) => {
                     const courier = state.couriers.find(
                       (c) => c.id === del.courier_id
                     );
                     return (
-                      <div
+                      <li
                         key={del.id}
-                        className="rounded-xl border border-[#E4E4E7] bg-[#FAFAFA]/60 p-3"
+                        className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3"
                       >
-                        <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <h4 className="text-xs font-bold text-[#0A0A0A]">
+                        <header className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <h3 className="truncate text-xs font-bold text-[var(--color-text-strong)]">
                               {del.customer_name}
-                            </h4>
-                            <p className="text-[11px] text-[#52525B] line-clamp-1">
+                            </h3>
+                            <p className="line-clamp-1 text-[11px] text-[var(--color-text-muted)]">
                               {del.destination_address}
                             </p>
                           </div>
                           <span
-                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
                               del.status === 'cancelled'
-                                ? 'bg-[#FEF2F2] text-[#DC2626]'
-                                : 'bg-[#F0FDF4] text-[#16A34A]'
+                                ? 'bg-[var(--color-danger-soft)] text-[var(--color-danger)]'
+                                : 'bg-[var(--color-success-soft)] text-[var(--color-success)]'
                             }`}
                           >
                             {del.status === 'cancelled' ? 'Cancelada' : 'Concluída'}
                           </span>
-                        </div>
-                        <div className="mt-2 flex items-center justify-between text-[11px] text-[#52525B]">
+                        </header>
+                        <p className="mt-2 flex flex-wrap items-center justify-between gap-1 text-[11px] text-[var(--color-text-muted)]">
                           <span>🏍️ {courier?.name || '—'}</span>
                           <span className="font-mono">
                             Ida {Number(del.km_outbound).toFixed(1)}km • Volta{' '}
                             {Number(del.km_return).toFixed(1)}km •{' '}
-                            <b className="text-[#16A34A]">
+                            <strong className="text-[var(--color-success)]">
                               {formatBRL(Number(del.total_fee || 0))}
-                            </b>
+                            </strong>
                           </span>
-                        </div>
-                      </div>
+                        </p>
+                      </li>
                     );
-                  })
-                )}
-              </>
-            )}
-          </div>
+                  })}
+                </ul>
+              )}
+            </div>
+          </aside>
         </div>
       </main>
 

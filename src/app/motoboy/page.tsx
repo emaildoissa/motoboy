@@ -296,40 +296,53 @@ export default function MotoboyPwaPage() {
 
   if (!state) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-300">
+      <main className="flex min-h-[100dvh] items-center justify-center bg-[var(--color-bg)] text-[var(--color-text-muted)]">
         Carregando App do Motoboy...
-      </div>
+      </main>
     );
   }
 
   // TELA DE LOGIN RÁPIDO
   if (!currentCourier) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-slate-950 p-5 text-slate-100">
-        <div className="w-full max-w-sm rounded-3xl border border-slate-800 bg-slate-900 p-6 shadow-2xl">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950 shadow-lg shadow-amber-500/20">
-            <Bike className="h-7 w-7 stroke-[2.5]" />
-          </div>
-          <h1 className="mt-4 text-center text-xl font-extrabold text-white">
+      <main className="flex min-h-[100dvh] flex-col items-center justify-center bg-[var(--color-bg)] p-5 text-[var(--color-text)]">
+        <section
+          aria-labelledby="login-title"
+          className="w-full max-w-sm rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6"
+        >
+          <span
+            aria-hidden="true"
+            className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--color-primary)] text-white"
+          >
+            <Bike className="h-6 w-6 stroke-[2.25]" />
+          </span>
+          <h1
+            id="login-title"
+            className="mt-4 text-center text-xl font-bold tracking-tight text-[var(--color-text-strong)]"
+          >
             App do Motoboy
           </h1>
-          <p className="mt-1 text-center text-xs text-slate-400">
+          <p className="mt-1 text-center text-xs text-[var(--color-text-muted)]">
             {state.settings.store_name}
           </p>
 
           <form onSubmit={handleLogin} className="mt-6 space-y-4">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-slate-300">
+              <label
+                htmlFor="courier-select"
+                className="mb-1.5 block text-xs font-semibold text-[var(--color-text-muted)]"
+              >
                 Selecione seu nome
               </label>
               <select
+                id="courier-select"
                 required
                 value={selectedLoginId}
                 onChange={(e) => {
                   setSelectedLoginId(e.target.value);
                   setLoginError('');
                 }}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-sm text-white outline-none focus:border-amber-500"
+                className="w-full rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-bg)] px-3.5 py-3 text-sm text-[var(--color-text-strong)] focus:bg-[var(--color-surface)]"
               >
                 <option value="">Escolha seu perfil...</option>
                 {state.couriers.map((c) => (
@@ -341,32 +354,39 @@ export default function MotoboyPwaPage() {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-slate-300">
+              <label
+                htmlFor="courier-pin"
+                className="mb-1.5 block text-xs font-semibold text-[var(--color-text-muted)]"
+              >
                 PIN (opcional no demo)
               </label>
               <input
+                id="courier-pin"
                 type="password"
                 inputMode="numeric"
+                autoComplete="one-time-code"
                 placeholder="Ex.: 1111"
                 value={pinInput}
                 onChange={(e) => setPinInput(e.target.value)}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-sm text-white outline-none focus:border-amber-500"
+                className="w-full rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-bg)] px-3.5 py-3 font-mono text-sm text-[var(--color-text-strong)] focus:bg-[var(--color-surface)]"
               />
             </div>
 
             {loginError && (
-              <p className="text-xs font-semibold text-red-400">{loginError}</p>
+              <p role="alert" className="text-xs font-semibold text-[var(--color-danger)]">
+                {loginError}
+              </p>
             )}
 
             <button
               type="submit"
-              className="w-full rounded-xl bg-amber-500 py-3.5 text-sm font-extrabold text-slate-950 shadow-lg shadow-amber-500/20 transition hover:bg-amber-400"
+              className="w-full rounded-lg bg-[var(--color-primary)] py-3.5 text-sm font-semibold text-white transition hover:bg-[var(--color-primary-hover)]"
             >
               Entrar no Turno
             </button>
           </form>
-        </div>
-      </div>
+        </section>
+      </main>
     );
   }
 
@@ -379,49 +399,59 @@ export default function MotoboyPwaPage() {
   );
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col bg-slate-950 text-slate-100">
+    <div className="mx-auto flex min-h-[100dvh] max-w-md flex-col bg-[var(--color-bg)] text-[var(--color-text)]">
       {/* HEADER MOBILE */}
-      <header className="flex items-center justify-between border-b border-slate-800 px-4 py-3.5">
+      <header className="flex items-center justify-between border-b border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3.5">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500 text-slate-950">
+          <span
+            aria-hidden="true"
+            className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--color-primary)] text-white"
+          >
             <Bike className="h-5 w-5" />
-          </div>
+          </span>
           <div>
-            <h1 className="text-sm font-bold text-white">
+            <h1 className="text-sm font-bold text-[var(--color-text-strong)]">
               {currentCourier.name}
             </h1>
-            <p className="text-[11px] text-slate-400">
+            <p className="text-[11px] text-[var(--color-text-muted)]">
               {myTodayDeliveries.length} entregas •{' '}
-              <span className="font-semibold text-emerald-400">
+              <span className="font-mono font-semibold text-[var(--color-success)]">
                 {formatBRL(myTodayEarnings)}
               </span>
             </p>
           </div>
         </div>
         <button
+          type="button"
           onClick={handleLogout}
-          className="rounded-lg border border-slate-800 p-2 text-slate-400 hover:text-white"
-          title="Sair"
+          aria-label="Sair do turno"
+          className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-[var(--color-text-muted)] hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-text-strong)]"
         >
-          <LogOut className="h-4 w-4" />
+          <LogOut className="h-4 w-4" aria-hidden="true" />
         </button>
       </header>
 
       <main className="flex flex-1 flex-col gap-3 p-4">
         {/* Barra de Status: Piloto Automático GPS + Wake Lock */}
         {currentCourier.status !== 'offline' && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-800 bg-slate-900/90 px-3.5 py-2.5 text-[11px]">
+          <section
+            aria-label="Status do GPS e Piloto Automático"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-2.5 text-[11px]"
+          >
             <div className="flex items-center gap-2">
               <span
+                aria-hidden="true"
                 className={`h-2 w-2 rounded-full ${
-                  gpsActive ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'
+                  gpsActive
+                    ? 'bg-[var(--color-success)] animate-pulse'
+                    : 'bg-[var(--color-warning)]'
                 }`}
               />
-              <span className="font-semibold text-slate-200">
+              <span className="font-semibold text-[var(--color-text)]">
                 {gpsActive ? 'GPS Ativo' : 'Aguardando GPS'}
               </span>
               {wakeLockActive && (
-                <span className="rounded-md bg-slate-800 px-1.5 py-0.5 text-[10px] text-amber-300">
+                <span className="rounded-md border border-[var(--color-border)] bg-[var(--color-surface-subtle)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--color-text-muted)]">
                   Tela Ligada
                 </span>
               )}
@@ -429,98 +459,112 @@ export default function MotoboyPwaPage() {
 
             <button
               type="button"
+              aria-pressed={autoPilot}
               onClick={() => setAutoPilot((v) => !v)}
-              className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold transition ${
+              className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold transition ${
                 autoPilot
-                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                  : 'bg-slate-800 text-slate-400 border border-slate-700'
+                  ? 'border-emerald-200 bg-[var(--color-success-soft)] text-[var(--color-success)]'
+                  : 'border-[var(--color-border)] bg-[var(--color-surface-subtle)] text-[var(--color-text-muted)]'
               }`}
             >
               Piloto Automático: {autoPilot ? 'ON' : 'OFF'}
             </button>
-          </div>
+          </section>
         )}
 
         {gpsError && (
-          <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200">
+          <p
+            role="alert"
+            className="rounded-xl border border-amber-200 bg-[var(--color-warning-soft)] px-3 py-2 text-[11px] font-medium text-[var(--color-warning)]"
+          >
             ⚠️ {gpsError}
-          </div>
+          </p>
         )}
 
         {autoEventMsg && (
-          <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-300">
-            ✨ {autoEventMsg}
-          </div>
+          <p
+            role="status"
+            className="rounded-xl border border-emerald-200 bg-[var(--color-success-soft)] px-3 py-2 text-xs font-semibold text-[var(--color-success)]"
+          >
+            ✓ {autoEventMsg}
+          </p>
         )}
+
         {/* ESTADO 1: CHAMADO PELA LOJA (ALERTA VISUAL + SONORO) */}
         {currentCourier.status === 'called' && activeDelivery ? (
-          <div className="flex flex-1 flex-col justify-between rounded-3xl border-2 border-amber-400 bg-gradient-to-b from-amber-500/25 to-slate-900 p-6 shadow-2xl shadow-amber-500/20">
+          <article className="flex flex-1 flex-col justify-between rounded-xl border-2 border-[var(--color-primary)] bg-[var(--color-surface)] p-6">
             <div className="text-center">
-              <div className="mx-auto flex h-20 w-20 animate-bounce items-center justify-center rounded-full bg-amber-500 text-slate-950">
-                <BellRing className="h-10 w-10" />
-              </div>
-              <span className="mt-4 inline-block rounded-full bg-amber-500 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-slate-950">
+              <span
+                aria-hidden="true"
+                className="mx-auto flex h-16 w-16 animate-bounce items-center justify-center rounded-full bg-[var(--color-primary-soft)] text-[var(--color-primary)]"
+              >
+                <BellRing className="h-8 w-8" />
+              </span>
+              <span className="mt-4 inline-block rounded-full bg-[var(--color-primary)] px-3 py-1 text-xs font-bold uppercase tracking-wider text-white">
                 Sua vez! Venha retirar
               </span>
-              <h2 className="mt-3 text-2xl font-extrabold text-white">
+              <h2 className="mt-3 text-2xl font-bold text-[var(--color-text-strong)]">
                 {activeDelivery.customer_name}
               </h2>
-              <p className="mt-1 text-sm text-slate-200">
+              <p className="mt-1 text-sm text-[var(--color-text-muted)]">
                 {activeDelivery.destination_address}
               </p>
               {activeDelivery.notes && (
-                <p className="mt-2 rounded-xl bg-slate-950/60 p-2.5 text-xs text-amber-200">
+                <p className="mt-3 rounded-lg border border-amber-200 bg-[var(--color-warning-soft)] p-2.5 text-xs font-medium text-[var(--color-warning)]">
                   Obs.: {activeDelivery.notes}
                 </p>
               )}
             </div>
 
             <button
+              type="button"
               onClick={async () => {
                 await startDelivery(activeDelivery.id);
                 await loadState();
               }}
-              className="mt-6 w-full rounded-2xl bg-emerald-500 py-4 text-base font-extrabold text-slate-950 shadow-lg shadow-emerald-500/30 active:scale-[0.99]"
+              className="mt-6 w-full rounded-lg bg-[var(--color-success)] py-4 text-base font-bold text-white transition hover:brightness-95"
             >
               Retirei o Pedido • Iniciar Entrega
             </button>
-          </div>
+          </article>
         ) : activeDelivery &&
           (activeDelivery.status === 'in_transit' ||
             activeDelivery.status === 'returning') ? (
           /* ESTADO 2: EM ROTA (IDA OU VOLTA) */
-          <div className="flex flex-1 flex-col justify-between rounded-3xl border border-blue-500/40 bg-slate-900 p-5">
-            <div>
-              <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-500/20 px-3 py-1 text-xs font-bold text-blue-300">
-                  <Radio className="h-3.5 w-3.5 animate-pulse" />
+          <article className="flex flex-1 flex-col justify-between rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5">
+            <div className="space-y-4">
+              <header className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-primary-soft)] px-3 py-1 text-xs font-bold text-[var(--color-primary)]">
+                  <Radio className="h-3.5 w-3.5 animate-pulse" aria-hidden="true" />
                   {activeDelivery.status === 'in_transit'
-                    ? 'Em Entrega (Contando KM Ida)'
+                    ? 'Em Entrega (KM Ida)'
                     : 'Retornando para a Loja'}
                 </span>
-                <span className="text-[11px] text-emerald-400">
-                  {gpsActive ? 'GPS Ativo' : 'GPS Aguardando'}
+                <span className="font-mono text-[11px] font-semibold text-[var(--color-success)]">
+                  {gpsActive ? 'GPS OK' : 'Aguardando'}
                 </span>
-              </div>
+              </header>
 
-              <div className="mt-5 rounded-2xl bg-slate-950 p-4">
-                <p className="text-xs text-slate-400">
+              <section className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-4">
+                <p className="text-xs font-medium text-[var(--color-text-muted)]">
                   {activeDelivery.status === 'in_transit' ? 'Destino (Cliente)' : 'Retorno (Loja)'}
                 </p>
-                <h2 className="text-lg font-bold text-white">
+                <h2 className="mt-0.5 text-lg font-bold text-[var(--color-text-strong)]">
                   {activeDelivery.status === 'in_transit'
                     ? activeDelivery.customer_name
                     : state.settings.store_name}
                 </h2>
-                <p className="mt-1 flex items-start gap-1.5 text-sm text-slate-300">
-                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
-                  {activeDelivery.status === 'in_transit'
-                    ? activeDelivery.destination_address
-                    : state.settings.store_address}
-                </p>
+                <address className="mt-1 flex items-start gap-1.5 text-sm not-italic text-[var(--color-text-muted)]">
+                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-danger)]" aria-hidden="true" />
+                  <span>
+                    {activeDelivery.status === 'in_transit'
+                      ? activeDelivery.destination_address
+                      : state.settings.store_address}
+                  </span>
+                </address>
 
                 {/* Botões de Navegação GPS Externa (Google Maps & Waze) */}
-                <div className="mt-3 grid grid-cols-2 gap-2">
+                <nav aria-label="Navegação externa" className="mt-3 grid grid-cols-2 gap-2">
                   <a
                     href={`https://www.google.com/maps/dir/?api=1&destination=${
                       activeDelivery.status === 'in_transit'
@@ -529,9 +573,9 @@ export default function MotoboyPwaPage() {
                     }&travelmode=driving`}
                     target="_blank"
                     rel="noreferrer"
-                    className="flex items-center justify-center gap-1.5 rounded-xl border border-blue-500/40 bg-blue-500/15 py-2 text-xs font-bold text-blue-300"
+                    className="flex items-center justify-center gap-1.5 rounded-lg border border-blue-200 bg-[var(--color-primary-soft)] py-2 text-xs font-semibold text-[var(--color-primary)] hover:bg-blue-100"
                   >
-                    <Navigation className="h-3.5 w-3.5" />
+                    <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
                     Google Maps
                   </a>
                   <a
@@ -542,108 +586,115 @@ export default function MotoboyPwaPage() {
                     }&navigate=yes`}
                     target="_blank"
                     rel="noreferrer"
-                    className="flex items-center justify-center gap-1.5 rounded-xl border border-cyan-500/40 bg-cyan-500/15 py-2 text-xs font-bold text-cyan-300"
+                    className="flex items-center justify-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] py-2 text-xs font-semibold text-[var(--color-text)] hover:bg-[var(--color-surface-subtle)]"
                   >
-                    <Navigation className="h-3.5 w-3.5" />
+                    <Navigation className="h-3.5 w-3.5 text-[var(--color-primary)]" aria-hidden="true" />
                     Waze
                   </a>
-                </div>
-              </div>
+                </nav>
+              </section>
 
-              <div className="mt-3 grid grid-cols-2 gap-3">
-                <div className="rounded-2xl bg-slate-950 p-3.5 text-center">
-                  <p className="text-[11px] text-slate-400">KM Ida</p>
-                  <p className="mt-1 font-mono text-xl font-extrabold text-blue-400">
+              <dl className="grid grid-cols-2 gap-3">
+                <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3.5 text-center">
+                  <dt className="text-[11px] font-medium text-[var(--color-text-muted)]">KM Ida</dt>
+                  <dd className="mt-1 font-mono text-xl font-bold text-[var(--color-primary)]">
                     {Number(activeDelivery.km_outbound).toFixed(2)} km
-                  </p>
+                  </dd>
                 </div>
-                <div className="rounded-2xl bg-slate-950 p-3.5 text-center">
-                  <p className="text-[11px] text-slate-400">KM Volta</p>
-                  <p className="mt-1 font-mono text-xl font-extrabold text-purple-400">
+                <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3.5 text-center">
+                  <dt className="text-[11px] font-medium text-[var(--color-text-muted)]">KM Volta</dt>
+                  <dd className="mt-1 font-mono text-xl font-bold text-[var(--color-return)]">
                     {Number(activeDelivery.km_return).toFixed(2)} km
-                  </p>
+                  </dd>
                 </div>
-              </div>
+              </dl>
             </div>
 
             {activeDelivery.status === 'in_transit' ? (
               <button
+                type="button"
                 onClick={async () => {
                   await markDelivered(activeDelivery.id);
                   playSuccessChime();
                   await loadState();
                 }}
-                className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-500 py-4 text-base font-extrabold text-slate-950 shadow-lg shadow-emerald-500/25"
+                className="mt-6 flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--color-success)] py-4 text-base font-bold text-white transition hover:brightness-95"
               >
-                <CheckCircle2 className="h-5 w-5" />
+                <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
                 Marcar como Entregue
               </button>
             ) : (
               <button
+                type="button"
                 onClick={async () => {
                   await completeReturnToStore(activeDelivery.id);
                   playSuccessChime();
                   await loadState();
                 }}
-                className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-amber-500 py-4 text-base font-extrabold text-slate-950 shadow-lg shadow-amber-500/25"
+                className="mt-6 flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--color-primary)] py-4 text-base font-bold text-white transition hover:bg-[var(--color-primary-hover)]"
               >
-                <Navigation className="h-5 w-5" />
+                <Navigation className="h-5 w-5" aria-hidden="true" />
                 Cheguei na Loja (Voltar pra Fila)
               </button>
             )}
-          </div>
+          </article>
         ) : (
           /* ESTADO 3: NA FILA OU OFFLINE */
-          <div className="flex flex-1 flex-col items-center justify-center rounded-3xl border border-slate-800 bg-slate-900/70 p-6 text-center">
+          <section className="flex flex-1 flex-col items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 text-center">
             {currentCourier.status === 'in_queue' ? (
               <>
-                <div className="flex h-24 w-24 items-center justify-center rounded-full border-4 border-emerald-500/40 bg-emerald-500/15 text-3xl font-black text-emerald-400">
+                <span className="flex h-24 w-24 items-center justify-center rounded-full border-2 border-emerald-200 bg-[var(--color-success-soft)] font-mono text-3xl font-black text-[var(--color-success)]">
                   #{queuePosition}
-                </div>
-                <h2 className="mt-4 text-xl font-extrabold text-white">
+                </span>
+                <h2 className="mt-4 text-xl font-bold text-[var(--color-text-strong)]">
                   {queuePosition === 1
                     ? 'Você é o PONTA da fila!'
                     : `Você está em #${queuePosition} na fila`}
                 </h2>
-                <p className="mt-1 text-xs text-slate-400">
+                <p className="mt-1 text-xs text-[var(--color-text-muted)]">
                   Mantenha esta tela aberta. Seu celular vai tocar assim que a loja chamar.
                 </p>
 
                 <button
+                  type="button"
                   onClick={async () => {
                     await setCourierQueueStatus(currentCourier.id, 'offline');
                     await loadState();
                   }}
-                  className="mt-8 flex w-full items-center justify-center gap-2 rounded-2xl border border-slate-700 bg-slate-950 py-3.5 text-sm font-bold text-slate-300"
+                  className="mt-8 flex w-full items-center justify-center gap-2 rounded-lg border border-red-200 bg-[var(--color-danger-soft)] py-3.5 text-sm font-semibold text-[var(--color-danger)] hover:bg-red-100"
                 >
-                  <Power className="h-4 w-4 text-red-400" />
+                  <Power className="h-4 w-4" aria-hidden="true" />
                   Sair da Fila (Ficar Offline)
                 </button>
               </>
             ) : (
               <>
-                <div className="flex h-20 w-20 items-center justify-center rounded-full bg-slate-800 text-slate-400">
-                  <Power className="h-9 w-9" />
-                </div>
-                <h2 className="mt-4 text-xl font-extrabold text-white">
+                <span
+                  aria-hidden="true"
+                  className="flex h-16 w-16 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface-subtle)] text-[var(--color-text-muted)]"
+                >
+                  <Power className="h-8 w-8" />
+                </span>
+                <h2 className="mt-4 text-xl font-bold text-[var(--color-text-strong)]">
                   Você está Offline
                 </h2>
-                <p className="mt-1 text-xs text-slate-400">
+                <p className="mt-1 text-xs text-[var(--color-text-muted)]">
                   Chegou na loja? Toque abaixo para entrar na fila de entregas.
                 </p>
 
                 <button
+                  type="button"
                   onClick={async () => {
                     await setCourierQueueStatus(currentCourier.id, 'in_queue');
                     await loadState();
                   }}
-                  className="mt-8 w-full rounded-2xl bg-emerald-500 py-4 text-base font-extrabold text-slate-950 shadow-lg shadow-emerald-500/25"
+                  className="mt-8 w-full rounded-lg bg-[var(--color-primary)] py-4 text-base font-bold text-white transition hover:bg-[var(--color-primary-hover)]"
                 >
                   Entrar na Fila Agora
                 </button>
               </>
             )}
-          </div>
+          </section>
         )}
       </main>
     </div>

@@ -4,8 +4,8 @@
   "description": "App PWA para motoboys: fila automática por GPS, chamada sonora e rastreamento.",
   "start_url": "/motoboy",
   "display": "standalone",
-  "background_color": "#020617",
-  "theme_color": "#f59e0b",
+  "background_color": "#FAFAFA",
+  "theme_color": "#2563EB",
   "orientation": "portrait",
   "icons": [
     {
