@@ -1,4 +1,17 @@
-import { BillingMode } from '@/types';
+import { BillingMode, PriceTier, PricingMode } from '@/types';
+
+export const DEFAULT_PRICE_TIERS: PriceTier[] = [
+  { max_km: 3, price: 6.0 },
+  { max_km: 5, price: 8.0 },
+  { max_km: 7, price: 10.0 },
+  { max_km: 999, price: 12.0 },
+];
+
+export const DEFAULT_BRANDS: string[] = [
+  'Pizzaria do Chef',
+  'Burger House',
+  'Sushi Express',
+];
 
 const EARTH_RADIUS_KM = 6371;
 
@@ -32,17 +45,31 @@ export function isValidGpsStep(distanceKm: number): boolean {
 }
 
 /**
- * Calcula o valor a pagar ao motoboy com base na configuração da loja.
+ * Calcula o valor a pagar ao motoboy com base na configuração da loja:
+ * - Modo 'tiers': usa a tabela progressiva de faixas de KM (ex.: até 3km = R$6, até 5km = R$8...).
+ * - Modo 'per_km': usa km × valor_por_km respeitando a taxa mínima.
  */
 export function calculateDeliveryFee(
   kmOutbound: number,
   kmReturn: number,
   ratePerKm: number,
   minFee: number,
-  billingMode: BillingMode
+  billingMode: BillingMode,
+  pricingMode: PricingMode = 'per_km',
+  priceTiers: PriceTier[] = DEFAULT_PRICE_TIERS,
+  fallbackEstimatedKm = 0
 ): number {
-  const billableKm =
+  const measuredKm =
     billingMode === 'round_trip' ? kmOutbound + kmReturn : kmOutbound;
+  const billableKm = measuredKm > 0 ? measuredKm : fallbackEstimatedKm;
+
+  if (pricingMode === 'tiers' && priceTiers.length > 0) {
+    const sorted = [...priceTiers].sort((a, b) => a.max_km - b.max_km);
+    const matched =
+      sorted.find((t) => billableKm <= t.max_km) || sorted[sorted.length - 1];
+    return Number(Number(matched.price).toFixed(2));
+  }
+
   const raw = billableKm * ratePerKm;
   return Number(Math.max(minFee, raw).toFixed(2));
 }

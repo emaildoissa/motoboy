@@ -1,4 +1,18 @@
 export type BillingMode = 'round_trip' | 'outbound_only';
+export type PricingMode = 'tiers' | 'per_km';
+
+export type OrderSourceChannel =
+  | 'ifood'
+  | 'anota_ai'
+  | '99food'
+  | 'saipos'
+  | 'whatsapp'
+  | 'manual';
+
+export interface PriceTier {
+  max_km: number;
+  price: number;
+}
 
 export type CourierStatus =
   | 'offline'
@@ -25,6 +39,10 @@ export interface StoreSettings {
   rate_per_km: number;
   min_fee: number;
   billing_mode: BillingMode;
+  pricing_mode: PricingMode;
+  price_tiers: PriceTier[];
+  brands: string[];
+  webhook_url: string;
 }
 
 export interface Courier {
@@ -50,10 +68,15 @@ export interface Delivery {
   dest_lat: number;
   dest_lng: number;
   status: DeliveryStatus;
+  source_channel: OrderSourceChannel;
+  brand_name: string;
+  external_order_id: string;
+  estimated_km: number;
   km_outbound: number;
   km_return: number;
   total_fee: number;
   notes: string;
+  webhook_dispatched_at: string | null;
   created_at: string;
   started_at: string | null;
   delivered_at: string | null;

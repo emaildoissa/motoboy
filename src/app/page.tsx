@@ -7,7 +7,9 @@ import {
   Clock,
   Copy,
   DollarSign,
+  Download,
   ExternalLink,
+  Inbox,
   MapPin,
   MessageCircle,
   Navigation,
@@ -19,6 +21,7 @@ import {
   Settings,
   Smartphone,
   Sparkles,
+  Store,
   Trash2,
   UserPlus,
   Users,
@@ -28,10 +31,12 @@ import MapWrapper from '@/components/MapWrapper';
 import {
   AppState,
   addCourier,
+  assignPendingOrderToCourier,
   cancelDelivery,
   completeReturnToStore,
   deleteCourier,
   dispatchDelivery,
+  enqueueOrder,
   fetchAppState,
   isSupabaseConfigured,
   markDelivered,
@@ -44,69 +49,107 @@ import {
 } from '@/lib/dataService';
 import {
   AddressSuggestion,
+  DEFAULT_BRANDS,
+  DEFAULT_PRICE_TIERS,
   fetchOsrmRoute,
   formatBRL,
   searchAddressNominatim,
 } from '@/lib/geo';
 import { playCallAlert, playSuccessChime } from '@/lib/sound';
-import { BillingMode, Courier, Delivery } from '@/types';
+import {
+  BillingMode,
+  Courier,
+  Delivery,
+  OrderSourceChannel,
+  PriceTier,
+  PricingMode,
+} from '@/types';
 
-const PRESET_DESTINATIONS = [
-  {
-    label: 'Jardins (Rua Augusta)',
-    address: 'Rua Augusta, 2450 - Jardins',
-    lat: -23.5649,
-    lng: -46.6689,
-  },
-  {
-    label: 'Pinheiros (Faria Lima)',
-    address: 'Av. Brigadeiro Faria Lima, 1800 - Pinheiros',
-    lat: -23.5707,
-    lng: -46.6883,
-  },
-  {
-    label: 'Vila Mariana (Domingos de Morais)',
-    address: 'Rua Domingos de Morais, 1200 - Vila Mariana',
-    lat: -23.5892,
-    lng: -46.6347,
-  },
-  {
-    label: 'Consolação (Higienópolis)',
-    address: 'Rua da Consolação, 2100 - Consolação',
-    lat: -23.5535,
-    lng: -46.6623,
-  },
-];
-
-const STATUS_BADGE: Record<
-  string,
-  { label: string; classes: string }
+const CHANNEL_META: Record<
+  OrderSourceChannel,
+  { label: string; classes: string; prefix: string }
 > = {
-  in_queue: {
-    label: 'Na Fila',
-    classes: 'bg-[#F0FDF4] text-[#16A34A] border-[#BBF7D0]',
+  ifood: {
+    label: 'iFood',
+    classes: 'bg-red-50 text-red-700 border-red-200',
+    prefix: 'IF',
   },
-  called: {
-    label: 'Chamado',
-    classes: 'bg-[#FFF7ED] text-[#CA8A04] border-[#FED7AA] animate-pulse',
+  anota_ai: {
+    label: 'Anota AI',
+    classes: 'bg-blue-50 text-blue-700 border-blue-200',
+    prefix: 'AA',
   },
-  delivering: {
-    label: 'Em Entrega (Ida)',
-    classes: 'bg-[#EFF6FF] text-[#2563EB] border-[#BFDBFE]',
+  '99food': {
+    label: '99Food',
+    classes: 'bg-amber-50 text-amber-800 border-amber-200',
+    prefix: '99',
   },
-  returning: {
-    label: 'Retornando',
-    classes: 'bg-purple-50 text-[#7C3AED] border-purple-200',
+  saipos: {
+    label: 'Saipos',
+    classes: 'bg-purple-50 text-purple-700 border-purple-200',
+    prefix: 'SP',
   },
-  offline: {
-    label: 'Offline',
-    classes: 'bg-[#F4F4F5] text-[#52525B] border-[#E4E4E7]',
+  whatsapp: {
+    label: 'WhatsApp',
+    classes: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    prefix: 'WA',
+  },
+  manual: {
+    label: 'Manual',
+    classes: 'bg-zinc-100 text-zinc-700 border-zinc-200',
+    prefix: 'MN',
   },
 };
 
+const STATUS_BADGE: Record<string, { label: string; classes: string }> = {
+  in_queue: {
+    label: 'Na Fila',
+    classes: 'bg-[var(--color-success-soft)] text-[var(--color-success)] border-emerald-200',
+  },
+  called: {
+    label: 'Chamado',
+    classes: 'bg-[var(--color-warning-soft)] text-[var(--color-warning)] border-amber-200 animate-pulse',
+  },
+  delivering: {
+    label: 'Em Entrega (Ida)',
+    classes: 'bg-[var(--color-primary-soft)] text-[var(--color-primary)] border-blue-200',
+  },
+  returning: {
+    label: 'Retornando',
+    classes: 'bg-purple-50 text-[var(--color-return)] border-purple-200',
+  },
+  offline: {
+    label: 'Offline',
+    classes: 'bg-[var(--color-surface-subtle)] text-[var(--color-text-muted)] border-[var(--color-border)]',
+  },
+};
+
+const DEMO_NAMES = [
+  'Camila Rodrigues',
+  'Gabriel Martins',
+  'Juliana Pereira',
+  'Pedro Henrique',
+  'Larissa Gomes',
+  'Thiago Alves',
+];
+
+const DEMO_STREETS = [
+  'Av. Central, 420',
+  'Rua das Flores, 815',
+  'Rua Bento Gonçalves, 1190',
+  'Av. Independência, 640',
+  'Rua 7 de Setembro, 305',
+];
+
+function formatMinutesAgo(iso: string): string {
+  const diffMin = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60_000));
+  if (diffMin === 0) return 'agora';
+  return `há ${diffMin} min`;
+}
+
 export default function StoreDashboardPage() {
   const [state, setState] = useState<AppState | null>(null);
-  const [rightTab, setRightTab] = useState<'queue' | 'deliveries' | 'history'>('queue');
+  const [rightTab, setRightTab] = useState<'orders' | 'queue' | 'deliveries' | 'history'>('orders');
   const [showDispatchModal, setShowDispatchModal] = useState(false);
   const [showFinanceModal, setShowFinanceModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
@@ -117,9 +160,19 @@ export default function StoreDashboardPage() {
   const [plannedRoutes, setPlannedRoutes] = useState<
     Record<string, Array<{ lat: number; lng: number }>>
   >({});
+  const [financePeriod, setFinancePeriod] = useState<'today' | 'yesterday' | '7d' | 'all'>('today');
   const simTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  // Busca de endereço real (Despacho)
+  // Formulário de Novo Pedido / Despacho Manual
+  const [dispatchCourierId, setDispatchCourierId] = useState('');
+  const [dispatchChannel, setDispatchChannel] = useState<OrderSourceChannel>('manual');
+  const [dispatchBrand, setDispatchBrand] = useState('');
+  const [customerName, setCustomerName] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
+  const [destAddress, setDestAddress] = useState('');
+  const [destLat, setDestLat] = useState(-23.5649);
+  const [destLng, setDestLng] = useState(-46.6689);
+  const [notes, setNotes] = useState('');
   const [addressSuggestions, setAddressSuggestions] = useState<AddressSuggestion[]>([]);
   const [searchingAddress, setSearchingAddress] = useState(false);
   const [routePreview, setRoutePreview] = useState<{
@@ -127,33 +180,27 @@ export default function StoreDashboardPage() {
     durationMinutes: number;
   } | null>(null);
 
-  // Busca de endereço real (Configuração da Loja)
-  const [cfgStoreAddress, setCfgStoreAddress] = useState('');
-  const [cfgStoreLat, setCfgStoreLat] = useState(-23.561414);
-  const [cfgStoreLng, setCfgStoreLng] = useState(-46.655881);
-  const [storeSuggestions, setStoreSuggestions] = useState<AddressSuggestion[]>([]);
-  const [searchingStoreAddress, setSearchingStoreAddress] = useState(false);
-
-  // Formulário de Despacho
-  const [dispatchCourierId, setDispatchCourierId] = useState('');
-  const [customerName, setCustomerName] = useState('');
-  const [customerPhone, setCustomerPhone] = useState('');
-  const [destAddress, setDestAddress] = useState(PRESET_DESTINATIONS[0].address);
-  const [destLat, setDestLat] = useState(PRESET_DESTINATIONS[0].lat);
-  const [destLng, setDestLng] = useState(PRESET_DESTINATIONS[0].lng);
-  const [notes, setNotes] = useState('');
-
   // Formulário de Novo Motoboy
   const [newCourierName, setNewCourierName] = useState('');
   const [newCourierPhone, setNewCourierPhone] = useState('');
   const [newCourierPlate, setNewCourierPlate] = useState('');
   const [newCourierPin, setNewCourierPin] = useState('1234');
 
-  // Formulário de Configurações
+  // Formulário de Configurações 100% Variáveis
   const [cfgStoreName, setCfgStoreName] = useState('');
+  const [cfgStoreAddress, setCfgStoreAddress] = useState('');
+  const [cfgStoreLat, setCfgStoreLat] = useState(-23.561414);
+  const [cfgStoreLng, setCfgStoreLng] = useState(-46.655881);
+  const [storeSuggestions, setStoreSuggestions] = useState<AddressSuggestion[]>([]);
+  const [searchingStoreAddress, setSearchingStoreAddress] = useState(false);
   const [cfgRatePerKm, setCfgRatePerKm] = useState('2.50');
   const [cfgMinFee, setCfgMinFee] = useState('6.00');
-  const [cfgBillingMode, setCfgBillingMode] = useState<BillingMode>('round_trip');
+  const [cfgBillingMode, setCfgBillingMode] = useState<BillingMode>('outbound_only');
+  const [cfgPricingMode, setCfgPricingMode] = useState<PricingMode>('tiers');
+  const [cfgPriceTiers, setCfgPriceTiers] = useState<PriceTier[]>(DEFAULT_PRICE_TIERS);
+  const [cfgBrands, setCfgBrands] = useState<string[]>(DEFAULT_BRANDS);
+  const [newBrandInput, setNewBrandInput] = useState('');
+  const [cfgWebhookUrl, setCfgWebhookUrl] = useState('');
 
   const loadState = useCallback(async () => {
     const data = await fetchAppState();
@@ -171,7 +218,7 @@ export default function StoreDashboardPage() {
     };
   }, [loadState]);
 
-  // Fila ordenada por hora de entrada (quem chegou primeiro é o #1 Ponta)
+  // Fila de motoboys (FIFO — quem chegou primeiro é o #1 Ponta)
   const queuedCouriers = useMemo(() => {
     if (!state) return [];
     return state.couriers
@@ -185,10 +232,21 @@ export default function StoreDashboardPage() {
 
   const pontaCourier: Courier | null = queuedCouriers[0] || null;
 
+  // Fila de pedidos aguardando despacho (FIFO — "a tele que saiu primeiro" no topo!)
+  const pendingOrders = useMemo(() => {
+    if (!state) return [];
+    return state.deliveries
+      .filter((d) => d.status === 'pending')
+      .sort(
+        (a, b) =>
+          new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+      );
+  }, [state]);
+
   const activeDeliveries = useMemo(() => {
     if (!state) return [];
     return state.deliveries.filter((d) =>
-      ['pending', 'called', 'in_transit', 'returning'].includes(d.status)
+      ['called', 'in_transit', 'returning'].includes(d.status)
     );
   }, [state]);
 
@@ -198,6 +256,147 @@ export default function StoreDashboardPage() {
       ['completed', 'delivered', 'cancelled'].includes(d.status)
     );
   }, [state]);
+
+  const kpis = useMemo(() => {
+    if (!state) {
+      return {
+        pendingCount: 0,
+        inQueue: 0,
+        activeCount: 0,
+        kmOutbound: 0,
+        kmReturn: 0,
+        totalFee: 0,
+      };
+    }
+    const nonCancelled = state.deliveries.filter((d) => d.status !== 'cancelled');
+    const kmOutbound = nonCancelled.reduce(
+      (acc, d) => acc + Number(d.km_outbound || 0),
+      0
+    );
+    const kmReturn = nonCancelled.reduce(
+      (acc, d) => acc + Number(d.km_return || 0),
+      0
+    );
+    const totalFee = nonCancelled
+      .filter((d) => d.status !== 'pending')
+      .reduce((acc, d) => acc + Number(d.total_fee || 0), 0);
+    return {
+      pendingCount: pendingOrders.length,
+      inQueue: queuedCouriers.length,
+      activeCount: activeDeliveries.length,
+      kmOutbound,
+      kmReturn,
+      totalFee,
+    };
+  }, [state, pendingOrders.length, queuedCouriers.length, activeDeliveries.length]);
+
+  // Filtro de período no Relatório Financeiro
+  const filteredFinanceDeliveries = useMemo(() => {
+    if (!state) return [];
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const startOfYesterday = startOfToday - 24 * 60 * 60 * 1000;
+    const startOf7d = startOfToday - 7 * 24 * 60 * 60 * 1000;
+
+    return state.deliveries.filter((d) => {
+      if (d.status === 'cancelled' || d.status === 'pending') return false;
+      const ts = new Date(d.created_at).getTime();
+      if (financePeriod === 'today') return ts >= startOfToday;
+      if (financePeriod === 'yesterday') return ts >= startOfYesterday && ts < startOfToday;
+      if (financePeriod === '7d') return ts >= startOf7d;
+      return true;
+    });
+  }, [state, financePeriod]);
+
+  const financeByCourier = useMemo(() => {
+    if (!state) return [];
+    return state.couriers.map((c) => {
+      const list = filteredFinanceDeliveries.filter((d) => d.courier_id === c.id);
+      const kmOut = list.reduce((s, d) => s + Number(d.km_outbound || 0), 0);
+      const kmRet = list.reduce((s, d) => s + Number(d.km_return || 0), 0);
+      const fee = list.reduce((s, d) => s + Number(d.total_fee || 0), 0);
+      return {
+        courier: c,
+        deliveriesCount: list.length,
+        kmOut,
+        kmRet,
+        totalKm: kmOut + kmRet,
+        fee,
+      };
+    });
+  }, [state, filteredFinanceDeliveries]);
+
+  const financeGrandTotal = useMemo(
+    () => financeByCourier.reduce((s, r) => s + r.fee, 0),
+    [financeByCourier]
+  );
+
+  // Simula chegada instantânea de um pedido externo (iFood / Anota AI / 99 / Saipos) perto da loja!
+  const handleSimulateIncomingOrder = async () => {
+    if (!state) return;
+    const channels: OrderSourceChannel[] = ['ifood', 'anota_ai', '99food', 'saipos'];
+    const channel = channels[Math.floor(Math.random() * channels.length)];
+    const brands = state.settings.brands.length > 0 ? state.settings.brands : DEFAULT_BRANDS;
+    const brand = brands[Math.floor(Math.random() * brands.length)];
+    const name = DEMO_NAMES[Math.floor(Math.random() * DEMO_NAMES.length)];
+    const street = DEMO_STREETS[Math.floor(Math.random() * DEMO_STREETS.length)];
+
+    // Gera destino realista entre 1.5 km e 6.5 km ao redor da loja configurada
+    const angle = Math.random() * Math.PI * 2;
+    const distDeg = 0.014 + Math.random() * 0.042;
+    const dLat = state.settings.store_lat + Math.cos(angle) * distDeg;
+    const dLng = state.settings.store_lng + Math.sin(angle) * distDeg;
+
+    const code = `#${CHANNEL_META[channel].prefix}-${Math.floor(1000 + Math.random() * 8999)}`;
+
+    await enqueueOrder({
+      customerName: name,
+      customerPhone: '51999990000',
+      destinationAddress: street,
+      destLat: dLat,
+      destLng: dLng,
+      sourceChannel: channel,
+      brandName: brand,
+      externalOrderId: code,
+      notes: 'Pedido recebido automaticamente via integração',
+    });
+
+    playSuccessChime();
+    setRightTab('orders');
+    await loadState();
+  };
+
+  // 1-Clique: Despacha o pedido da fila para o #1 Ponta!
+  const handleDispatchPendingToPonta = async (delivery: Delivery) => {
+    if (!state || !pontaCourier) return;
+    await assignPendingOrderToCourier(delivery.id, pontaCourier.id);
+    playCallAlert();
+    setFocusedDeliveryId(delivery.id);
+    setRightTab('deliveries');
+
+    fetchOsrmRoute(
+      state.settings.store_lat,
+      state.settings.store_lng,
+      delivery.dest_lat,
+      delivery.dest_lng
+    ).then((r) => {
+      setPlannedRoutes((prev) => ({ ...prev, [delivery.id]: r.coordinates }));
+    });
+    await loadState();
+  };
+
+  const openDispatchForCourier = (courierId?: string) => {
+    setDispatchCourierId(courierId || pontaCourier?.id || '');
+    setDispatchChannel('manual');
+    setDispatchBrand(state?.settings.brands[0] || state?.settings.store_name || 'Loja Principal');
+    setCustomerName('');
+    setCustomerPhone('');
+    setDestAddress('');
+    setRoutePreview(null);
+    setAddressSuggestions([]);
+    setNotes('');
+    setShowDispatchModal(true);
+  };
 
   const handleSearchDestAddress = async () => {
     if (!destAddress.trim()) return;
@@ -234,74 +433,42 @@ export default function StoreDashboardPage() {
     setSearchingStoreAddress(false);
   };
 
-  const kpis = useMemo(() => {
-    if (!state) {
-      return {
-        inQueue: 0,
-        activeCount: 0,
-        kmOutbound: 0,
-        kmReturn: 0,
-        totalFee: 0,
-      };
-    }
-    const kmOutbound = state.deliveries.reduce(
-      (acc, d) => acc + Number(d.km_outbound || 0),
-      0
-    );
-    const kmReturn = state.deliveries.reduce(
-      (acc, d) => acc + Number(d.km_return || 0),
-      0
-    );
-    const totalFee = state.deliveries.reduce(
-      (acc, d) => acc + Number(d.total_fee || 0),
-      0
-    );
-    return {
-      inQueue: queuedCouriers.length,
-      activeCount: activeDeliveries.length,
-      kmOutbound,
-      kmReturn,
-      totalFee,
-    };
-  }, [state, queuedCouriers.length, activeDeliveries.length]);
-
-  const financeByCourier = useMemo(() => {
-    if (!state) return [];
-    return state.couriers.map((c) => {
-      const list = state.deliveries.filter((d) => d.courier_id === c.id);
-      const kmOut = list.reduce((s, d) => s + Number(d.km_outbound || 0), 0);
-      const kmRet = list.reduce((s, d) => s + Number(d.km_return || 0), 0);
-      const fee = list.reduce((s, d) => s + Number(d.total_fee || 0), 0);
-      return {
-        courier: c,
-        deliveriesCount: list.length,
-        kmOut,
-        kmRet,
-        totalKm: kmOut + kmRet,
-        fee,
-      };
-    });
-  }, [state]);
-
-  const openDispatchForCourier = (courierId?: string) => {
-    setDispatchCourierId(courierId || pontaCourier?.id || '');
-    setCustomerName('');
-    setCustomerPhone('');
-    setNotes('');
-    setShowDispatchModal(true);
-  };
-
   const handleDispatchSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!dispatchCourierId || !customerName.trim()) return;
+    if (!customerName.trim() || !destAddress.trim()) return;
+
+    const lat = destLat || (state?.settings.store_lat ?? -23.5614) + 0.015;
+    const lng = destLng || (state?.settings.store_lng ?? -46.6558) + 0.015;
+
+    if (!dispatchCourierId) {
+      // Sem motoboy selecionado -> joga na fila de pedidos aguardando despacho
+      await enqueueOrder({
+        customerName: customerName.trim(),
+        customerPhone: customerPhone.trim(),
+        destinationAddress: destAddress.trim(),
+        destLat: lat,
+        destLng: lng,
+        sourceChannel: dispatchChannel,
+        brandName: dispatchBrand || 'Loja Principal',
+        estimatedKm: routePreview?.distanceKm,
+        notes: notes.trim(),
+      });
+      setShowDispatchModal(false);
+      setRightTab('orders');
+      await loadState();
+      return;
+    }
 
     const created = await dispatchDelivery({
       courierId: dispatchCourierId,
       customerName: customerName.trim(),
       customerPhone: customerPhone.trim(),
       destinationAddress: destAddress.trim(),
-      destLat,
-      destLng,
+      destLat: lat,
+      destLng: lng,
+      sourceChannel: dispatchChannel,
+      brandName: dispatchBrand || 'Loja Principal',
+      estimatedKm: routePreview?.distanceKm,
       notes: notes.trim(),
     });
 
@@ -313,8 +480,8 @@ export default function StoreDashboardPage() {
       fetchOsrmRoute(
         state.settings.store_lat,
         state.settings.store_lng,
-        destLat,
-        destLng
+        lat,
+        lng
       ).then((r) => {
         setPlannedRoutes((prev) => ({ ...prev, [created.id]: r.coordinates }));
       });
@@ -333,7 +500,7 @@ export default function StoreDashboardPage() {
     const url = `${window.location.origin}/rastreio/${delivery.tracking_token}`;
     const phone = delivery.customer_phone.replace(/\D/g, '');
     const text = encodeURIComponent(
-      `Olá ${delivery.customer_name}! Seu pedido saiu para entrega. Acompanhe o motoboy ao vivo pelo link: ${url}`
+      `Olá ${delivery.customer_name}! Seu pedido (${delivery.brand_name}) saiu para entrega. Acompanhe o motoboy ao vivo: ${url}`
     );
     const waUrl = phone
       ? `https://wa.me/55${phone}?text=${text}`
@@ -341,9 +508,34 @@ export default function StoreDashboardPage() {
     window.open(waUrl, '_blank');
   };
 
-  /**
-   * Simula a rota completa (Ida -> Entrega -> Volta -> Fila) para demonstração ao cliente!
-   */
+  const handleSendCourierSummaryWhatsApp = (row: (typeof financeByCourier)[number]) => {
+    const phone = row.courier.phone.replace(/\D/g, '');
+    const text = encodeURIComponent(
+      `Fechamento ${state?.settings.store_name}\nMotoboy: ${row.courier.name}\nEntregas: ${row.deliveriesCount}\nKM Ida: ${row.kmOut.toFixed(1)} km | Volta: ${row.kmRet.toFixed(1)} km\nTotal a receber: ${formatBRL(row.fee)}`
+    );
+    const waUrl = phone
+      ? `https://wa.me/55${phone}?text=${text}`
+      : `https://wa.me/?text=${text}`;
+    window.open(waUrl, '_blank');
+  };
+
+  const handleExportCsv = () => {
+    const header = 'Motoboy,Entregas,KM_Ida,KM_Volta,Total_KM,Valor_BRL\n';
+    const rows = financeByCourier
+      .map(
+        (r) =>
+          `"${r.courier.name}",${r.deliveriesCount},${r.kmOut.toFixed(2)},${r.kmRet.toFixed(2)},${r.totalKm.toFixed(2)},${r.fee.toFixed(2)}`
+      )
+      .join('\n');
+    const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `fechamento-motoboys-${financePeriod}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const handleSimulateDelivery = async (delivery: Delivery) => {
     if (!state || !delivery.courier_id) return;
     if (simTimerRef.current) clearInterval(simTimerRef.current);
@@ -374,14 +566,14 @@ export default function StoreDashboardPage() {
       [delivery.id]: outboundRoute.coordinates,
     }));
 
-    const samplePoints = (pts: Array<{ lat: number; lng: number }>, max = 18) => {
+    const samplePoints = (pts: Array<{ lat: number; lng: number }>, max = 16) => {
       if (pts.length <= max) return pts;
       const stepSize = (pts.length - 1) / (max - 1);
       return Array.from({ length: max }, (_, i) => pts[Math.round(i * stepSize)]);
     };
 
-    const outboundPts = samplePoints(outboundRoute.coordinates, 18);
-    const returnPts = samplePoints(returnRoute.coordinates, 18);
+    const outboundPts = samplePoints(outboundRoute.coordinates, 16);
+    const returnPts = samplePoints(returnRoute.coordinates, 16);
 
     let step = 0;
     let phase: 'outbound' | 'return' = 'outbound';
@@ -439,11 +631,25 @@ export default function StoreDashboardPage() {
     setCfgRatePerKm(String(state.settings.rate_per_km));
     setCfgMinFee(String(state.settings.min_fee));
     setCfgBillingMode(state.settings.billing_mode);
+    setCfgPricingMode(state.settings.pricing_mode);
+    setCfgPriceTiers(
+      state.settings.price_tiers.length > 0
+        ? state.settings.price_tiers
+        : DEFAULT_PRICE_TIERS
+    );
+    setCfgBrands(
+      state.settings.brands.length > 0 ? state.settings.brands : DEFAULT_BRANDS
+    );
+    setCfgWebhookUrl(state.settings.webhook_url || '');
     setShowSettingsModal(true);
   };
 
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
+    const cleanedTiers = cfgPriceTiers
+      .map((t) => ({ max_km: Number(t.max_km) || 1, price: Number(t.price) || 0 }))
+      .sort((a, b) => a.max_km - b.max_km);
+
     await updateStoreSettings({
       store_name: cfgStoreName.trim() || 'Minha Loja',
       store_address: cfgStoreAddress.trim() || state?.settings.store_address,
@@ -452,6 +658,10 @@ export default function StoreDashboardPage() {
       rate_per_km: Number(cfgRatePerKm) || 2.5,
       min_fee: Number(cfgMinFee) || 5.0,
       billing_mode: cfgBillingMode,
+      pricing_mode: cfgPricingMode,
+      price_tiers: cleanedTiers.length > 0 ? cleanedTiers : DEFAULT_PRICE_TIERS,
+      brands: cfgBrands.length > 0 ? cfgBrands : DEFAULT_BRANDS,
+      webhook_url: cfgWebhookUrl.trim(),
     });
     setShowSettingsModal(false);
     await loadState();
@@ -477,7 +687,7 @@ export default function StoreDashboardPage() {
   if (!state) {
     return (
       <main className="flex min-h-[100dvh] items-center justify-center bg-[var(--color-bg)] text-[var(--color-text-muted)]">
-        Carregando Torre de Controle...
+        Carregando Hub de Entregas...
       </main>
     );
   }
@@ -511,7 +721,8 @@ export default function StoreDashboardPage() {
                 </span>
               </div>
               <p className="text-xs text-[var(--color-text-muted)]">
-                Torre de Controle • Gestão de Motoboys & Rastreio
+                Hub Multi-Canal • {state.settings.brands.length} marcas •{' '}
+                {state.settings.pricing_mode === 'tiers' ? 'Tabela por Faixas de KM' : 'Tarifa por KM'}
               </p>
             </div>
           </div>
@@ -552,10 +763,11 @@ export default function StoreDashboardPage() {
             <button
               type="button"
               onClick={handleOpenSettings}
-              aria-label="Configurações da loja"
-              className="inline-flex items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-[var(--color-text-muted)] transition hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-text-strong)]"
+              aria-label="Configurações, Tabela de Preços e Marcas"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-xs font-semibold text-[var(--color-text)] transition hover:bg-[var(--color-surface-subtle)]"
             >
-              <Settings className="h-4 w-4" aria-hidden="true" />
+              <Settings className="h-4 w-4 text-[var(--color-text-muted)]" aria-hidden="true" />
+              <span>Config</span>
             </button>
 
             {!isSupabaseConfigured && (
@@ -566,7 +778,7 @@ export default function StoreDashboardPage() {
                   loadState();
                 }}
                 aria-label="Resetar dados de demonstração"
-                className="inline-flex items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-[var(--color-text-muted)] transition hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-text-strong)]"
+                className="inline-flex items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-[var(--color-text-muted)] transition hover:bg-[var(--color-surface-subtle)]"
               >
                 <RotateCcw className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -575,11 +787,10 @@ export default function StoreDashboardPage() {
             <button
               type="button"
               onClick={() => openDispatchForCourier()}
-              disabled={!pontaCourier && state.couriers.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--color-primary)] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[var(--color-primary-hover)] disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--color-primary)] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[var(--color-primary-hover)]"
             >
               <Plus className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
-              Despachar Pedido
+              Novo Pedido
             </button>
           </nav>
         </div>
@@ -594,16 +805,16 @@ export default function StoreDashboardPage() {
             <article className="flex flex-col justify-between gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
               <div className="flex items-center justify-between gap-2">
                 <dt className="text-xs font-medium text-[var(--color-text-muted)]">
-                  Na Fila (Disponíveis)
+                  Pedidos Aguardando
                 </dt>
-                <Users className="h-4 w-4 text-[var(--color-success)]" aria-hidden="true" />
+                <Inbox className="h-4 w-4 text-[var(--color-warning)]" aria-hidden="true" />
               </div>
               <dd className="flex items-baseline justify-between gap-2">
                 <span className="font-mono font-bold text-[var(--color-text-strong)] text-[length:var(--text-kpi)]">
-                  {kpis.inQueue}
+                  {kpis.pendingCount}
                 </span>
-                <span className="truncate rounded-md bg-[var(--color-warning-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--color-warning)]">
-                  {pontaCourier ? `Ponta: ${pontaCourier.name.split(' ')[0]}` : 'Fila vazia'}
+                <span className="text-xs text-[var(--color-text-muted)]">
+                  {kpis.activeCount} em rota agora
                 </span>
               </dd>
             </article>
@@ -611,16 +822,16 @@ export default function StoreDashboardPage() {
             <article className="flex flex-col justify-between gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
               <div className="flex items-center justify-between gap-2">
                 <dt className="text-xs font-medium text-[var(--color-text-muted)]">
-                  Entregas em Andamento
+                  Motoboys na Fila
                 </dt>
-                <Navigation className="h-4 w-4 text-[var(--color-primary)]" aria-hidden="true" />
+                <Users className="h-4 w-4 text-[var(--color-success)]" aria-hidden="true" />
               </div>
               <dd className="flex items-baseline justify-between gap-2">
                 <span className="font-mono font-bold text-[var(--color-text-strong)] text-[length:var(--text-kpi)]">
-                  {kpis.activeCount}
+                  {kpis.inQueue}
                 </span>
-                <span className="text-xs text-[var(--color-text-muted)]">
-                  {state.deliveries.length} no turno
+                <span className="truncate rounded-md bg-[var(--color-primary-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--color-primary)]">
+                  {pontaCourier ? `Ponta: ${pontaCourier.name.split(' ')[0]}` : 'Fila vazia'}
                 </span>
               </dd>
             </article>
@@ -654,9 +865,7 @@ export default function StoreDashboardPage() {
                   {formatBRL(kpis.totalFee)}
                 </span>
                 <span className="rounded-md border border-[var(--color-border)] bg-[var(--color-surface-subtle)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
-                  {state.settings.billing_mode === 'round_trip'
-                    ? 'Ida e Volta'
-                    : 'Só Ida'}
+                  {state.settings.pricing_mode === 'tiers' ? 'Faixas KM' : 'Por KM'}
                 </span>
               </dd>
             </article>
@@ -705,18 +914,30 @@ export default function StoreDashboardPage() {
 
           {/* PAINEL OPERACIONAL LATERAL */}
           <aside
-            aria-label="Operação da fila e entregas"
+            aria-label="Operação multi-canal da fila e entregas"
             className="flex flex-col overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]"
           >
             <nav
               aria-label="Alternar visão operacional"
-              className="grid grid-cols-3 gap-1 border-b border-[var(--color-border)] bg-[var(--color-bg)] p-1.5"
+              className="grid grid-cols-4 gap-1 border-b border-[var(--color-border)] bg-[var(--color-bg)] p-1.5"
             >
+              <button
+                type="button"
+                aria-pressed={rightTab === 'orders'}
+                onClick={() => setRightTab('orders')}
+                className={`rounded-lg py-2 text-[11px] font-semibold transition ${
+                  rightTab === 'orders'
+                    ? 'border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-primary)]'
+                    : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-strong)]'
+                }`}
+              >
+                Pedidos ({pendingOrders.length})
+              </button>
               <button
                 type="button"
                 aria-pressed={rightTab === 'queue'}
                 onClick={() => setRightTab('queue')}
-                className={`rounded-lg py-2 text-xs font-semibold transition ${
+                className={`rounded-lg py-2 text-[11px] font-semibold transition ${
                   rightTab === 'queue'
                     ? 'border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-primary)]'
                     : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-strong)]'
@@ -728,30 +949,128 @@ export default function StoreDashboardPage() {
                 type="button"
                 aria-pressed={rightTab === 'deliveries'}
                 onClick={() => setRightTab('deliveries')}
-                className={`rounded-lg py-2 text-xs font-semibold transition ${
+                className={`rounded-lg py-2 text-[11px] font-semibold transition ${
                   rightTab === 'deliveries'
                     ? 'border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-primary)]'
                     : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-strong)]'
                 }`}
               >
-                Ativas ({activeDeliveries.length})
+                Rota ({activeDeliveries.length})
               </button>
               <button
                 type="button"
                 aria-pressed={rightTab === 'history'}
                 onClick={() => setRightTab('history')}
-                className={`rounded-lg py-2 text-xs font-semibold transition ${
+                className={`rounded-lg py-2 text-[11px] font-semibold transition ${
                   rightTab === 'history'
                     ? 'border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-primary)]'
                     : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-strong)]'
                 }`}
               >
-                Histórico ({historyDeliveries.length})
+                Hist. ({historyDeliveries.length})
               </button>
             </nav>
 
-            <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-3.5 lg:max-h-[36rem]">
-              {rightTab === 'queue' ? (
+            <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-3.5 lg:max-h-[34.5rem]">
+              {/* ABA 1: FILA DE PEDIDOS MULTI-CANAL (FIFO) */}
+              {rightTab === 'orders' ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleSimulateIncomingOrder}
+                    className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-blue-300 bg-[var(--color-primary-soft)] py-2.5 text-xs font-semibold text-[var(--color-primary)] transition hover:bg-blue-100"
+                  >
+                    <Sparkles className="h-4 w-4" aria-hidden="true" />
+                    Simular Pedido Chegando (iFood / Anota AI / 99)
+                  </button>
+
+                  {pendingOrders.length === 0 ? (
+                    <p className="rounded-xl border border-dashed border-[var(--color-border-strong)] bg-[var(--color-bg)] p-6 text-center text-xs text-[var(--color-text-muted)]">
+                      Nenhum pedido aguardando motoboy. Clique acima para simular um pedido entrando dos canais ou use <strong>Novo Pedido</strong>.
+                    </p>
+                  ) : (
+                    <ul className="space-y-2.5">
+                      {pendingOrders.map((ord, idx) => {
+                        const ch = CHANNEL_META[ord.source_channel] || CHANNEL_META.manual;
+                        return (
+                          <li key={ord.id}>
+                            <article
+                              className={`rounded-xl border p-3.5 ${
+                                idx === 0
+                                  ? 'border-blue-300 bg-[var(--color-primary-soft)]/35'
+                                  : 'border-[var(--color-border)] bg-[var(--color-surface)]'
+                              }`}
+                            >
+                              <header className="flex flex-wrap items-center justify-between gap-1.5">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  {idx === 0 && (
+                                    <span className="rounded-md bg-[var(--color-primary)] px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">
+                                      1º da Fila
+                                    </span>
+                                  )}
+                                  <span
+                                    className={`rounded-md border px-2 py-0.5 text-[10px] font-bold ${ch.classes}`}
+                                  >
+                                    {ch.label}
+                                  </span>
+                                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--color-text)]">
+                                    <Store className="h-3 w-3 text-[var(--color-text-muted)]" aria-hidden="true" />
+                                    {ord.brand_name}
+                                  </span>
+                                </div>
+                                <span className="font-mono text-[11px] text-[var(--color-text-muted)]">
+                                  {formatMinutesAgo(ord.created_at)}
+                                </span>
+                              </header>
+
+                              <h3 className="mt-2 text-sm font-bold text-[var(--color-text-strong)]">
+                                {ord.customer_name}{' '}
+                                <span className="font-mono text-xs font-normal text-[var(--color-text-muted)]">
+                                  {ord.external_order_id}
+                                </span>
+                              </h3>
+                              <p className="text-xs text-[var(--color-text-muted)]">
+                                {ord.destination_address}
+                              </p>
+
+                              <div className="mt-2 flex items-center justify-between rounded-lg bg-[var(--color-surface-subtle)] px-2.5 py-1.5 font-mono text-[11px] text-[var(--color-text-muted)]">
+                                <span>Distância est.: ~{Number(ord.estimated_km).toFixed(1)} km</span>
+                                <strong className="text-[var(--color-success)]">
+                                  Taxa: {formatBRL(Number(ord.total_fee || 0))}
+                                </strong>
+                              </div>
+
+                              <div className="mt-2.5 flex gap-1.5">
+                                <button
+                                  type="button"
+                                  disabled={!pontaCourier}
+                                  onClick={() => handleDispatchPendingToPonta(ord)}
+                                  className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[var(--color-primary)] py-2 text-xs font-semibold text-white transition hover:bg-[var(--color-primary-hover)] disabled:opacity-40"
+                                >
+                                  <Radio className="h-3.5 w-3.5" aria-hidden="true" />
+                                  {pontaCourier
+                                    ? `Despachar p/ #1 ${pontaCourier.name.split(' ')[0]}`
+                                    : 'Sem motoboy na fila'}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    await cancelDelivery(ord.id);
+                                    await loadState();
+                                  }}
+                                  className="rounded-lg border border-red-200 bg-[var(--color-danger-soft)] px-2.5 py-2 text-[11px] font-semibold text-[var(--color-danger)] hover:bg-red-100"
+                                >
+                                  Cancelar
+                                </button>
+                              </div>
+                            </article>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </>
+              ) : rightTab === 'queue' ? (
                 <>
                   {pontaCourier ? (
                     <article className="rounded-xl border border-blue-200 bg-[var(--color-primary-soft)] p-4">
@@ -775,7 +1094,7 @@ export default function StoreDashboardPage() {
                         className="mt-3.5 flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--color-primary)] py-2.5 text-xs font-semibold text-white transition hover:bg-[var(--color-primary-hover)]"
                       >
                         <Radio className="h-4 w-4" aria-hidden="true" />
-                        Chamar Ponta & Despachar Pedido
+                        Chamar Ponta & Despachar Manual
                       </button>
                     </article>
                   ) : (
@@ -864,7 +1183,7 @@ export default function StoreDashboardPage() {
               ) : rightTab === 'deliveries' ? (
                 activeDeliveries.length === 0 ? (
                   <p className="rounded-xl border border-dashed border-[var(--color-border-strong)] bg-[var(--color-bg)] p-6 text-center text-xs text-[var(--color-text-muted)]">
-                    Nenhuma entrega ativa agora. Clique em <strong>Despachar Pedido</strong> para chamar o ponta da fila.
+                    Nenhuma entrega em rota agora. Despache um pedido da fila para acompanhar no mapa.
                   </p>
                 ) : (
                   <ul className="space-y-3">
@@ -872,6 +1191,7 @@ export default function StoreDashboardPage() {
                       const courier = state.couriers.find(
                         (c) => c.id === del.courier_id
                       );
+                      const ch = CHANNEL_META[del.source_channel] || CHANNEL_META.manual;
                       const isSimulating = simulatingDeliveryId === del.id;
                       return (
                         <li key={del.id}>
@@ -885,6 +1205,14 @@ export default function StoreDashboardPage() {
                           >
                             <header className="flex items-start justify-between gap-2">
                               <div className="min-w-0">
+                                <div className="mb-1 flex flex-wrap items-center gap-1.5">
+                                  <span className={`rounded border px-1.5 py-0.5 text-[10px] font-bold ${ch.classes}`}>
+                                    {ch.label}
+                                  </span>
+                                  <span className="text-[11px] font-semibold text-[var(--color-text-muted)]">
+                                    {del.brand_name}
+                                  </span>
+                                </div>
                                 <h3 className="truncate text-sm font-bold text-[var(--color-text-strong)]">
                                   {del.customer_name}
                                 </h3>
@@ -894,9 +1222,9 @@ export default function StoreDashboardPage() {
                               </div>
                               <span className="shrink-0 rounded-full bg-[var(--color-primary-soft)] px-2 py-0.5 text-[10px] font-bold uppercase text-[var(--color-primary)]">
                                 {del.status === 'called'
-                                  ? 'Aguardando Retirada'
+                                  ? 'Chamado'
                                   : del.status === 'in_transit'
-                                  ? 'Em Rota (Ida)'
+                                  ? 'Em Rota'
                                   : 'Retornando'}
                               </span>
                             </header>
@@ -906,8 +1234,10 @@ export default function StoreDashboardPage() {
                                 🏍️ <strong>{courier?.name || '—'}</strong>
                               </span>
                               <span className="font-mono text-[var(--color-text-muted)]">
-                                Ida: <strong>{Number(del.km_outbound).toFixed(2)}km</strong> • Volta:{' '}
-                                <strong>{Number(del.km_return).toFixed(2)}km</strong>
+                                Ida: <strong>{Number(del.km_outbound).toFixed(2)}km</strong> •{' '}
+                                <strong className="text-[var(--color-success)]">
+                                  {formatBRL(Number(del.total_fee || 0))}
+                                </strong>
                               </span>
                             </p>
 
@@ -1000,6 +1330,7 @@ export default function StoreDashboardPage() {
                     const courier = state.couriers.find(
                       (c) => c.id === del.courier_id
                     );
+                    const ch = CHANNEL_META[del.source_channel] || CHANNEL_META.manual;
                     return (
                       <li
                         key={del.id}
@@ -1007,6 +1338,14 @@ export default function StoreDashboardPage() {
                       >
                         <header className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
+                            <div className="mb-1 flex items-center gap-1.5">
+                              <span className={`rounded border px-1.5 py-0.5 text-[9px] font-bold ${ch.classes}`}>
+                                {ch.label}
+                              </span>
+                              <span className="truncate text-[10px] text-[var(--color-text-muted)]">
+                                {del.brand_name}
+                              </span>
+                            </div>
                             <h3 className="truncate text-xs font-bold text-[var(--color-text-strong)]">
                               {del.customer_name}
                             </h3>
@@ -1044,34 +1383,80 @@ export default function StoreDashboardPage() {
         </div>
       </main>
 
-      {/* MODAL: DESPACHAR PEDIDO */}
+      {/* MODAL: NOVO PEDIDO / DESPACHO */}
       {showDispatchModal && (
-        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-2xl border border-[#E4E4E7] bg-white p-5 shadow-xl">
-            <div className="flex items-center justify-between border-b border-[#E4E4E7] pb-3">
-              <h2 className="text-base font-bold text-[#0A0A0A]">
-                Despachar Pedido & Chamar Motoboy
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="dispatch-title"
+          className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs"
+        >
+          <div className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-xl">
+            <header className="flex items-center justify-between border-b border-[var(--color-border)] pb-3">
+              <h2 id="dispatch-title" className="text-base font-bold text-[var(--color-text-strong)]">
+                Novo Pedido & Despacho
               </h2>
               <button
+                type="button"
+                aria-label="Fechar modal"
                 onClick={() => setShowDispatchModal(false)}
-                className="text-[#6B7280] hover:text-[#0A0A0A]"
+                className="text-[var(--color-text-muted)] hover:text-[var(--color-text-strong)]"
               >
-                <X className="h-5 w-5" />
+                <X className="h-5 w-5" aria-hidden="true" />
               </button>
-            </div>
+            </header>
 
             <form onSubmit={handleDispatchSubmit} className="mt-4 space-y-3.5">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="disp-channel" className="mb-1 block text-xs font-semibold text-[var(--color-text-muted)]">
+                    Canal de Origem
+                  </label>
+                  <select
+                    id="disp-channel"
+                    value={dispatchChannel}
+                    onChange={(e) => setDispatchChannel(e.target.value as OrderSourceChannel)}
+                    className="w-full rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-bg)] px-3 py-2 text-sm text-[var(--color-text-strong)]"
+                  >
+                    <option value="manual">Manual / Balcão</option>
+                    <option value="ifood">iFood</option>
+                    <option value="anota_ai">Anota AI</option>
+                    <option value="99food">99Food</option>
+                    <option value="saipos">Saipos</option>
+                    <option value="whatsapp">WhatsApp</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="disp-brand" className="mb-1 block text-xs font-semibold text-[var(--color-text-muted)]">
+                    Marca / CNPJ (Dark Kitchen)
+                  </label>
+                  <select
+                    id="disp-brand"
+                    value={dispatchBrand}
+                    onChange={(e) => setDispatchBrand(e.target.value)}
+                    className="w-full rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-bg)] px-3 py-2 text-sm text-[var(--color-text-strong)]"
+                  >
+                    {state.settings.brands.map((b) => (
+                      <option key={b} value={b}>
+                        {b}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#52525B]">
-                  Motoboy (Ponta da Fila pré-selecionado)
+                <label htmlFor="disp-courier" className="mb-1 block text-xs font-semibold text-[var(--color-text-muted)]">
+                  Motoboy (deixe vazio para enviar à Fila de Pedidos)
                 </label>
                 <select
+                  id="disp-courier"
                   value={dispatchCourierId}
                   onChange={(e) => setDispatchCourierId(e.target.value)}
-                  required
-                  className="w-full rounded-lg border border-[#D4D4D8] bg-[#FAFAFA] px-3 py-2.5 text-sm text-[#0A0A0A] outline-none focus:border-[#2563EB] focus:bg-white"
+                  className="w-full rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-bg)] px-3 py-2.5 text-sm text-[var(--color-text-strong)]"
                 >
-                  <option value="">Selecione um motoboy...</option>
+                  <option value="">Enviar para Fila de Pedidos (aguardar motoboy)</option>
                   {state.couriers.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name} ({STATUS_BADGE[c.status]?.label || c.status})
@@ -1082,117 +1467,96 @@ export default function StoreDashboardPage() {
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#52525B]">
+                  <label htmlFor="disp-customer" className="mb-1 block text-xs font-semibold text-[var(--color-text-muted)]">
                     Nome do Cliente *
                   </label>
                   <input
+                    id="disp-customer"
                     type="text"
                     required
                     placeholder="Ex.: João Pedro"
                     value={customerName}
                     onChange={(e) => setCustomerName(e.target.value)}
-                    className="w-full rounded-lg border border-[#D4D4D8] bg-[#FAFAFA] px-3 py-2 text-sm text-[#0A0A0A] outline-none focus:border-[#2563EB] focus:bg-white"
+                    className="w-full rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-bg)] px-3 py-2 text-sm text-[var(--color-text-strong)]"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#52525B]">
+                  <label htmlFor="disp-phone" className="mb-1 block text-xs font-semibold text-[var(--color-text-muted)]">
                     WhatsApp do Cliente
                   </label>
                   <input
-                    type="text"
-                    placeholder="11999998888"
+                    id="disp-phone"
+                    type="tel"
+                    placeholder="51999998888"
                     value={customerPhone}
                     onChange={(e) => setCustomerPhone(e.target.value)}
-                    className="w-full rounded-lg border border-[#D4D4D8] bg-[#FAFAFA] px-3 py-2 text-sm text-[#0A0A0A] outline-none focus:border-[#2563EB] focus:bg-white"
+                    className="w-full rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-bg)] px-3 py-2 text-sm text-[var(--color-text-strong)]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#52525B]">
-                  Destinos Rápidos (para teste/demo)
-                </label>
-                <div className="flex flex-wrap gap-1.5">
-                  {PRESET_DESTINATIONS.map((p) => (
-                    <button
-                      type="button"
-                      key={p.label}
-                      onClick={() => {
-                        setDestAddress(p.address);
-                        setDestLat(p.lat);
-                        setDestLng(p.lng);
-                      }}
-                      className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium transition ${
-                        destAddress === p.address
-                          ? 'border-[#2563EB] bg-[#EFF6FF] text-[#2563EB]'
-                          : 'border-[#E4E4E7] bg-[#FAFAFA] text-[#52525B] hover:text-[#0A0A0A]'
-                      }`}
-                    >
-                      {p.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-[#52525B]">
-                  Endereço de Entrega (Busca real no mapa)
+                <label htmlFor="disp-address" className="mb-1 block text-xs font-semibold text-[var(--color-text-muted)]">
+                  Endereço de Entrega (Busca real no mapa) *
                 </label>
                 <div className="flex gap-2">
                   <input
+                    id="disp-address"
                     type="text"
                     required
-                    placeholder="Ex.: Rua XV de Novembro, 500 - Curitiba"
+                    placeholder="Rua, número, bairro, cidade"
                     value={destAddress}
                     onChange={(e) => {
                       setDestAddress(e.target.value);
                       setRoutePreview(null);
                     }}
-                    className="flex-1 rounded-lg border border-[#D4D4D8] bg-[#FAFAFA] px-3 py-2 text-sm text-[#0A0A0A] outline-none focus:border-[#2563EB] focus:bg-white"
+                    className="flex-1 rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-bg)] px-3 py-2 text-sm text-[var(--color-text-strong)]"
                   />
                   <button
                     type="button"
                     onClick={handleSearchDestAddress}
                     disabled={searchingAddress}
-                    className="inline-flex items-center gap-1 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-2 text-xs font-semibold text-[#2563EB] hover:bg-blue-100 disabled:opacity-50"
+                    className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-[var(--color-primary-soft)] px-3 py-2 text-xs font-semibold text-[var(--color-primary)] hover:bg-blue-100 disabled:opacity-50"
                   >
-                    <Search className="h-3.5 w-3.5" />
+                    <Search className="h-3.5 w-3.5" aria-hidden="true" />
                     {searchingAddress ? '...' : 'Buscar'}
                   </button>
                 </div>
 
                 {addressSuggestions.length > 0 && (
-                  <div className="mt-1.5 max-h-36 overflow-y-auto rounded-lg border border-[#E4E4E7] bg-white shadow-sm divide-y divide-[#F4F4F5]">
+                  <ul className="mt-1.5 max-h-36 divide-y divide-[var(--color-surface-subtle)] overflow-y-auto rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)]">
                     {addressSuggestions.map((s, idx) => (
-                      <button
-                        type="button"
-                        key={idx}
-                        onClick={() => handleSelectDestSuggestion(s)}
-                        className="block w-full px-3 py-2 text-left text-xs text-[#0F172A] hover:bg-[#EFF6FF]"
-                      >
-                        📍 {s.display_name}
-                      </button>
+                      <li key={idx}>
+                        <button
+                          type="button"
+                          onClick={() => handleSelectDestSuggestion(s)}
+                          className="block w-full px-3 py-2 text-left text-xs text-[var(--color-text)] hover:bg-[var(--color-primary-soft)]"
+                        >
+                          📍 {s.display_name}
+                        </button>
+                      </li>
                     ))}
-                  </div>
+                  </ul>
                 )}
 
                 {routePreview && (
-                  <p className="mt-1.5 font-mono text-[11px] font-semibold text-[#16A34A]">
-                    ✓ Rota real calculada: {routePreview.distanceKm} km (~{routePreview.durationMinutes} min de moto)
+                  <p className="mt-1.5 font-mono text-[11px] font-semibold text-[var(--color-success)]">
+                    ✓ Rota real: {routePreview.distanceKm} km (~{routePreview.durationMinutes} min)
                   </p>
                 )}
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#52525B]">
+                <label htmlFor="disp-notes" className="mb-1 block text-xs font-semibold text-[var(--color-text-muted)]">
                   Observações (opcional)
                 </label>
                 <input
+                  id="disp-notes"
                   type="text"
                   placeholder="Ex.: Troco para R$ 100 / Interfone 34"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  className="w-full rounded-lg border border-[#D4D4D8] bg-[#FAFAFA] px-3 py-2 text-sm text-[#0A0A0A] outline-none focus:border-[#2563EB] focus:bg-white"
+                  className="w-full rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-bg)] px-3 py-2 text-sm text-[var(--color-text-strong)]"
                 />
               </div>
 
@@ -1200,15 +1564,15 @@ export default function StoreDashboardPage() {
                 <button
                   type="button"
                   onClick={() => setShowDispatchModal(false)}
-                  className="rounded-lg border border-[#E4E4E7] bg-white px-4 py-2 text-xs font-semibold text-[#52525B] hover:bg-[#F4F4F5]"
+                  className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2 text-xs font-semibold text-[var(--color-text-muted)] hover:bg-[var(--color-surface-subtle)]"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="rounded-lg bg-[#2563EB] px-5 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
+                  className="rounded-lg bg-[var(--color-primary)] px-5 py-2 text-xs font-semibold text-white hover:bg-[var(--color-primary-hover)]"
                 >
-                  Tocar Alerta & Despachar
+                  {dispatchCourierId ? 'Tocar Alerta & Despachar' : 'Colocar na Fila de Pedidos'}
                 </button>
               </div>
             </form>
@@ -1216,65 +1580,115 @@ export default function StoreDashboardPage() {
         </div>
       )}
 
-      {/* MODAL: FECHAMENTO FINANCEIRO */}
+      {/* MODAL: FECHAMENTO FINANCEIRO COM FILTRO DE PERÍODO, CSV E WHATSAPP */}
       {showFinanceModal && (
-        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-2xl rounded-2xl border border-[#E4E4E7] bg-white p-5 shadow-xl">
-            <div className="flex items-center justify-between border-b border-[#E4E4E7] pb-3">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="finance-title"
+          className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs"
+        >
+          <div className="max-h-[92dvh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-xl">
+            <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-border)] pb-3">
               <div>
-                <h2 className="text-base font-bold text-[#0A0A0A]">
-                  Fechamento de Quilometragem & Pagamentos
+                <h2 id="finance-title" className="text-base font-bold text-[var(--color-text-strong)]">
+                  Relatório & Fechamento por Motoboy
                 </h2>
-                <p className="text-xs text-[#6B7280]">
-                  Tarifa: {formatBRL(state.settings.rate_per_km)}/km • Mínimo:{' '}
-                  {formatBRL(state.settings.min_fee)} • Regra:{' '}
-                  <b className="text-[#2563EB]">
-                    {state.settings.billing_mode === 'round_trip'
-                      ? 'Ida e Volta'
-                      : 'Somente Ida'}
-                  </b>
+                <p className="text-xs text-[var(--color-text-muted)]">
+                  Modelo ativo:{' '}
+                  <strong className="text-[var(--color-primary)]">
+                    {state.settings.pricing_mode === 'tiers'
+                      ? 'Tabela por Faixas de KM'
+                      : `${formatBRL(state.settings.rate_per_km)}/km (mín. ${formatBRL(state.settings.min_fee)})`}
+                  </strong>{' '}
+                  • {state.settings.billing_mode === 'round_trip' ? 'Ida e Volta' : 'Somente Ida'}
                 </p>
               </div>
               <button
+                type="button"
+                aria-label="Fechar relatório"
                 onClick={() => setShowFinanceModal(false)}
-                className="text-[#6B7280] hover:text-[#0A0A0A]"
+                className="text-[var(--color-text-muted)] hover:text-[var(--color-text-strong)]"
               >
-                <X className="h-5 w-5" />
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </header>
+
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+              <nav aria-label="Filtrar período" className="flex flex-wrap gap-1.5">
+                {(
+                  [
+                    ['today', 'Hoje'],
+                    ['yesterday', 'Ontem'],
+                    ['7d', 'Últimos 7 dias'],
+                    ['all', 'Tudo'],
+                  ] as const
+                ).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={financePeriod === key}
+                    onClick={() => setFinancePeriod(key)}
+                    className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+                      financePeriod === key
+                        ? 'border-[var(--color-primary)] bg-[var(--color-primary-soft)] text-[var(--color-primary)]'
+                        : 'border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text-muted)]'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </nav>
+
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--color-text)] hover:bg-[var(--color-surface-subtle)]"
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                Exportar CSV
               </button>
             </div>
 
             <div className="mt-4 overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[#E4E4E7] text-[#6B7280]">
+                  <tr className="border-b border-[var(--color-border)] text-[var(--color-text-muted)]">
                     <th className="py-2">Motoboy</th>
                     <th className="py-2 text-center">Entregas</th>
                     <th className="py-2 text-right">KM Ida</th>
                     <th className="py-2 text-right">KM Volta</th>
-                    <th className="py-2 text-right">Total KM</th>
                     <th className="py-2 text-right">A Pagar</th>
+                    <th className="py-2 text-right">Resumo</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#F4F4F5]">
+                <tbody className="divide-y divide-[var(--color-surface-subtle)]">
                   {financeByCourier.map((row) => (
                     <tr key={row.courier.id}>
-                      <td className="py-2.5 font-semibold text-[#0A0A0A]">
+                      <td className="py-2.5 font-semibold text-[var(--color-text-strong)]">
                         {row.courier.name}
                       </td>
-                      <td className="py-2.5 text-center text-[#52525B]">
+                      <td className="py-2.5 text-center font-mono text-[var(--color-text-muted)]">
                         {row.deliveriesCount}
                       </td>
-                      <td className="py-2.5 text-right font-mono text-[#2563EB]">
+                      <td className="py-2.5 text-right font-mono text-[var(--color-primary)]">
                         {row.kmOut.toFixed(2)} km
                       </td>
-                      <td className="py-2.5 text-right font-mono text-[#7C3AED]">
+                      <td className="py-2.5 text-right font-mono text-[var(--color-return)]">
                         {row.kmRet.toFixed(2)} km
                       </td>
-                      <td className="py-2.5 text-right font-mono text-[#0F172A]">
-                        {row.totalKm.toFixed(2)} km
-                      </td>
-                      <td className="py-2.5 text-right font-mono font-bold text-[#16A34A]">
+                      <td className="py-2.5 text-right font-mono font-bold text-[var(--color-success)]">
                         {formatBRL(row.fee)}
+                      </td>
+                      <td className="py-2.5 text-right">
+                        <button
+                          type="button"
+                          onClick={() => handleSendCourierSummaryWhatsApp(row)}
+                          className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-[var(--color-success-soft)] px-2 py-1 text-[11px] font-semibold text-[var(--color-success)] hover:bg-emerald-100"
+                        >
+                          <MessageCircle className="h-3 w-3" aria-hidden="true" />
+                          WhatsApp
+                        </button>
                       </td>
                     </tr>
                   ))}
@@ -1282,97 +1696,108 @@ export default function StoreDashboardPage() {
               </table>
             </div>
 
-            <div className="mt-4 flex items-center justify-between border-t border-[#E4E4E7] pt-3">
-              <div className="flex items-center gap-2 text-xs text-[#6B7280]">
-                <Clock className="h-4 w-4" />
-                <span>Total Geral do Turno:</span>
+            <footer className="mt-4 flex items-center justify-between border-t border-[var(--color-border)] pt-3">
+              <div className="flex items-center gap-2 text-xs text-[var(--color-text-muted)]">
+                <Clock className="h-4 w-4" aria-hidden="true" />
+                <span>Total no período selecionado:</span>
               </div>
-              <span className="font-mono text-lg font-extrabold text-[#16A34A]">
-                {formatBRL(kpis.totalFee)}
+              <span className="font-mono text-lg font-extrabold text-[var(--color-success)]">
+                {formatBRL(financeGrandTotal)}
               </span>
-            </div>
+            </footer>
           </div>
         </div>
       )}
 
       {/* MODAL: NOVO MOTOBOY */}
       {showNewCourierModal && (
-        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl border border-[#E4E4E7] bg-white p-5 shadow-xl">
-            <div className="flex items-center justify-between border-b border-[#E4E4E7] pb-3">
-              <h2 className="text-base font-bold text-[#0A0A0A]">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="courier-modal-title"
+          className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-xl">
+            <header className="flex items-center justify-between border-b border-[var(--color-border)] pb-3">
+              <h2 id="courier-modal-title" className="text-base font-bold text-[var(--color-text-strong)]">
                 Cadastrar Motoboy
               </h2>
               <button
+                type="button"
+                aria-label="Fechar modal"
                 onClick={() => setShowNewCourierModal(false)}
-                className="text-[#6B7280] hover:text-[#0A0A0A]"
+                className="text-[var(--color-text-muted)] hover:text-[var(--color-text-strong)]"
               >
-                <X className="h-5 w-5" />
+                <X className="h-5 w-5" aria-hidden="true" />
               </button>
-            </div>
+            </header>
             <form onSubmit={handleAddCourier} className="mt-4 space-y-3">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#52525B]">
+                <label htmlFor="nc-name" className="mb-1 block text-xs font-semibold text-[var(--color-text-muted)]">
                   Nome Completo *
                 </label>
                 <input
+                  id="nc-name"
                   type="text"
                   required
                   value={newCourierName}
                   onChange={(e) => setNewCourierName(e.target.value)}
                   placeholder="Ex.: Marcos Vinicius"
-                  className="w-full rounded-lg border border-[#D4D4D8] bg-[#FAFAFA] px-3 py-2 text-sm text-[#0A0A0A] outline-none focus:border-[#2563EB] focus:bg-white"
+                  className="w-full rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-bg)] px-3 py-2 text-sm text-[var(--color-text-strong)]"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#52525B]">
-                    Telefone
+                  <label htmlFor="nc-phone" className="mb-1 block text-xs font-semibold text-[var(--color-text-muted)]">
+                    WhatsApp
                   </label>
                   <input
-                    type="text"
+                    id="nc-phone"
+                    type="tel"
                     value={newCourierPhone}
                     onChange={(e) => setNewCourierPhone(e.target.value)}
-                    placeholder="11999990000"
-                    className="w-full rounded-lg border border-[#D4D4D8] bg-[#FAFAFA] px-3 py-2 text-sm text-[#0A0A0A] outline-none focus:border-[#2563EB] focus:bg-white"
+                    placeholder="51999990000"
+                    className="w-full rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-bg)] px-3 py-2 text-sm text-[var(--color-text-strong)]"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#52525B]">
+                  <label htmlFor="nc-plate" className="mb-1 block text-xs font-semibold text-[var(--color-text-muted)]">
                     Placa
                   </label>
                   <input
+                    id="nc-plate"
                     type="text"
                     value={newCourierPlate}
                     onChange={(e) => setNewCourierPlate(e.target.value)}
                     placeholder="ABC-1D23"
-                    className="w-full rounded-lg border border-[#D4D4D8] bg-[#FAFAFA] px-3 py-2 text-sm text-[#0A0A0A] outline-none focus:border-[#2563EB] focus:bg-white"
+                    className="w-full rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-bg)] px-3 py-2 text-sm text-[var(--color-text-strong)]"
                   />
                 </div>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#52525B]">
+                <label htmlFor="nc-pin" className="mb-1 block text-xs font-semibold text-[var(--color-text-muted)]">
                   PIN de Acesso Rápido (App Motoboy)
                 </label>
                 <input
+                  id="nc-pin"
                   type="text"
                   maxLength={6}
                   value={newCourierPin}
                   onChange={(e) => setNewCourierPin(e.target.value)}
-                  className="w-full rounded-lg border border-[#D4D4D8] bg-[#FAFAFA] px-3 py-2 font-mono text-sm text-[#0A0A0A] outline-none focus:border-[#2563EB] focus:bg-white"
+                  className="w-full rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-bg)] px-3 py-2 font-mono text-sm text-[var(--color-text-strong)]"
                 />
               </div>
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowNewCourierModal(false)}
-                  className="rounded-lg border border-[#E4E4E7] bg-white px-4 py-2 text-xs font-semibold text-[#52525B]"
+                  className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2 text-xs font-semibold text-[var(--color-text-muted)]"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="rounded-lg bg-[#2563EB] px-5 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
+                  className="rounded-lg bg-[var(--color-primary)] px-5 py-2 text-xs font-semibold text-white hover:bg-[var(--color-primary-hover)]"
                 >
                   Salvar Motoboy
                 </button>
@@ -1382,129 +1807,313 @@ export default function StoreDashboardPage() {
         </div>
       )}
 
-      {/* MODAL: CONFIGURAÇÕES */}
+      {/* MODAL: CONFIGURAÇÕES 100% VARIÁVEIS (FAIXAS DE KM + MARCAS + API) */}
       {showSettingsModal && (
-        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl border border-[#E4E4E7] bg-white p-5 shadow-xl">
-            <div className="flex items-center justify-between border-b border-[#E4E4E7] pb-3">
-              <h2 className="text-base font-bold text-[#0A0A0A]">
-                Configurações da Loja & Tarifa
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="settings-title"
+          className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs"
+        >
+          <div className="max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-xl">
+            <header className="flex items-center justify-between border-b border-[var(--color-border)] pb-3">
+              <h2 id="settings-title" className="text-base font-bold text-[var(--color-text-strong)]">
+                Configurações da Operação, Tabela de Preços & Marcas
               </h2>
               <button
+                type="button"
+                aria-label="Fechar configurações"
                 onClick={() => setShowSettingsModal(false)}
-                className="text-[#6B7280] hover:text-[#0A0A0A]"
+                className="text-[var(--color-text-muted)] hover:text-[var(--color-text-strong)]"
               >
-                <X className="h-5 w-5" />
+                <X className="h-5 w-5" aria-hidden="true" />
               </button>
-            </div>
-            <form onSubmit={handleSaveSettings} className="mt-4 space-y-3">
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-[#52525B]">
-                  Nome da Loja
-                </label>
-                <input
-                  type="text"
-                  value={cfgStoreName}
-                  onChange={(e) => setCfgStoreName(e.target.value)}
-                  className="w-full rounded-lg border border-[#D4D4D8] bg-[#FAFAFA] px-3 py-2 text-sm text-[#0A0A0A] outline-none focus:border-[#2563EB] focus:bg-white"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-[#52525B]">
-                  Endereço Real da Loja (centraliza o mapa)
-                </label>
+            </header>
+
+            <form onSubmit={handleSaveSettings} className="mt-4 space-y-4">
+              {/* LOJA */}
+              <fieldset className="space-y-3 rounded-xl border border-[var(--color-border)] p-3.5">
+                <legend className="px-1 text-xs font-bold text-[var(--color-text-strong)]">
+                  Dados da Cozinha / Base
+                </legend>
+                <div>
+                  <label htmlFor="cfg-name" className="mb-1 block text-xs font-semibold text-[var(--color-text-muted)]">
+                    Nome da Operação / Dark Kitchen
+                  </label>
+                  <input
+                    id="cfg-name"
+                    type="text"
+                    value={cfgStoreName}
+                    onChange={(e) => setCfgStoreName(e.target.value)}
+                    className="w-full rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-bg)] px-3 py-2 text-sm text-[var(--color-text-strong)]"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="cfg-address" className="mb-1 block text-xs font-semibold text-[var(--color-text-muted)]">
+                    Endereço Real da Base (centraliza o mapa)
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      id="cfg-address"
+                      type="text"
+                      value={cfgStoreAddress}
+                      onChange={(e) => setCfgStoreAddress(e.target.value)}
+                      placeholder="Rua, número, cidade - UF"
+                      className="flex-1 rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-bg)] px-3 py-2 text-sm text-[var(--color-text-strong)]"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleSearchStoreAddress}
+                      disabled={searchingStoreAddress}
+                      className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-[var(--color-primary-soft)] px-3 py-2 text-xs font-semibold text-[var(--color-primary)] hover:bg-blue-100"
+                    >
+                      <Search className="h-3.5 w-3.5" aria-hidden="true" />
+                      {searchingStoreAddress ? '...' : 'Buscar'}
+                    </button>
+                  </div>
+                  {storeSuggestions.length > 0 && (
+                    <ul className="mt-1.5 max-h-32 divide-y divide-[var(--color-surface-subtle)] overflow-y-auto rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)]">
+                      {storeSuggestions.map((s, idx) => (
+                        <li key={idx}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCfgStoreAddress(s.display_name);
+                              setCfgStoreLat(s.lat);
+                              setCfgStoreLng(s.lng);
+                              setStoreSuggestions([]);
+                            }}
+                            className="block w-full px-3 py-2 text-left text-xs text-[var(--color-text)] hover:bg-[var(--color-primary-soft)]"
+                          >
+                            🏪 {s.display_name}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </fieldset>
+
+              {/* TABELA DE PREÇOS VARIÁVEL */}
+              <fieldset className="space-y-3 rounded-xl border border-[var(--color-border)] p-3.5">
+                <legend className="px-1 text-xs font-bold text-[var(--color-text-strong)]">
+                  Tabela de Pagamento do Motoboy
+                </legend>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="cfg-pmode" className="mb-1 block text-xs font-semibold text-[var(--color-text-muted)]">
+                      Modelo de Preço
+                    </label>
+                    <select
+                      id="cfg-pmode"
+                      value={cfgPricingMode}
+                      onChange={(e) => setCfgPricingMode(e.target.value as PricingMode)}
+                      className="w-full rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-bg)] px-3 py-2 text-sm text-[var(--color-text-strong)]"
+                    >
+                      <option value="tiers">Tabela por Faixas de KM</option>
+                      <option value="per_km">Valor Fixo por KM</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="cfg-bmode" className="mb-1 block text-xs font-semibold text-[var(--color-text-muted)]">
+                      Medição da Distância
+                    </label>
+                    <select
+                      id="cfg-bmode"
+                      value={cfgBillingMode}
+                      onChange={(e) => setCfgBillingMode(e.target.value as BillingMode)}
+                      className="w-full rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-bg)] px-3 py-2 text-sm text-[var(--color-text-strong)]"
+                    >
+                      <option value="outbound_only">Somente Ida</option>
+                      <option value="round_trip">Ida e Volta</option>
+                    </select>
+                  </div>
+                </div>
+
+                {cfgPricingMode === 'tiers' ? (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-[var(--color-text-muted)]">
+                        Faixas configuráveis (KM máximo → Valor em R$)
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCfgPriceTiers((prev) => [
+                            ...prev,
+                            { max_km: 10, price: 14 },
+                          ])
+                        }
+                        className="rounded-md border border-blue-200 bg-[var(--color-primary-soft)] px-2 py-1 text-[11px] font-semibold text-[var(--color-primary)]"
+                      >
+                        + Faixa
+                      </button>
+                    </div>
+                    {cfgPriceTiers.map((tier, idx) => (
+                      <div key={idx} className="flex items-center gap-2">
+                        <span className="text-xs text-[var(--color-text-muted)]">Até</span>
+                        <input
+                          type="number"
+                          step="0.5"
+                          aria-label={`KM máximo da faixa ${idx + 1}`}
+                          value={tier.max_km}
+                          onChange={(e) => {
+                            const val = Number(e.target.value);
+                            setCfgPriceTiers((prev) =>
+                              prev.map((t, i) => (i === idx ? { ...t, max_km: val } : t))
+                            );
+                          }}
+                          className="w-24 rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-bg)] px-2.5 py-1.5 font-mono text-xs text-[var(--color-text-strong)]"
+                        />
+                        <span className="text-xs text-[var(--color-text-muted)]">km = R$</span>
+                        <input
+                          type="number"
+                          step="0.50"
+                          aria-label={`Valor em reais da faixa ${idx + 1}`}
+                          value={tier.price}
+                          onChange={(e) => {
+                            const val = Number(e.target.value);
+                            setCfgPriceTiers((prev) =>
+                              prev.map((t, i) => (i === idx ? { ...t, price: val } : t))
+                            );
+                          }}
+                          className="w-24 rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-bg)] px-2.5 py-1.5 font-mono text-xs text-[var(--color-text-strong)]"
+                        />
+                        {cfgPriceTiers.length > 1 && (
+                          <button
+                            type="button"
+                            aria-label="Remover faixa"
+                            onClick={() =>
+                              setCfgPriceTiers((prev) => prev.filter((_, i) => i !== idx))
+                            }
+                            className="rounded-md p-1.5 text-[var(--color-text-muted)] hover:bg-[var(--color-danger-soft)] hover:text-[var(--color-danger)]"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label htmlFor="cfg-rate" className="mb-1 block text-xs font-semibold text-[var(--color-text-muted)]">
+                        Valor por KM (R$)
+                      </label>
+                      <input
+                        id="cfg-rate"
+                        type="number"
+                        step="0.10"
+                        value={cfgRatePerKm}
+                        onChange={(e) => setCfgRatePerKm(e.target.value)}
+                        className="w-full rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-bg)] px-3 py-2 font-mono text-sm text-[var(--color-text-strong)]"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="cfg-min" className="mb-1 block text-xs font-semibold text-[var(--color-text-muted)]">
+                        Taxa Mínima (R$)
+                      </label>
+                      <input
+                        id="cfg-min"
+                        type="number"
+                        step="0.50"
+                        value={cfgMinFee}
+                        onChange={(e) => setCfgMinFee(e.target.value)}
+                        className="w-full rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-bg)] px-3 py-2 font-mono text-sm text-[var(--color-text-strong)]"
+                      />
+                    </div>
+                  </div>
+                )}
+              </fieldset>
+
+              {/* MARCAS / CNPJS DA DARK KITCHEN */}
+              <fieldset className="space-y-2.5 rounded-xl border border-[var(--color-border)] p-3.5">
+                <legend className="px-1 text-xs font-bold text-[var(--color-text-strong)]">
+                  Marcas / CNPJs da Dark Kitchen
+                </legend>
+                <div className="flex flex-wrap gap-1.5">
+                  {cfgBrands.map((b) => (
+                    <span
+                      key={b}
+                      className="inline-flex items-center gap-1 rounded-full border border-[var(--color-border)] bg-[var(--color-surface-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--color-text)]"
+                    >
+                      {b}
+                      {cfgBrands.length > 1 && (
+                        <button
+                          type="button"
+                          aria-label={`Remover marca ${b}`}
+                          onClick={() => setCfgBrands((prev) => prev.filter((x) => x !== b))}
+                          className="text-[var(--color-text-muted)] hover:text-[var(--color-danger)]"
+                        >
+                          <X className="h-3 w-3" aria-hidden="true" />
+                        </button>
+                      )}
+                    </span>
+                  ))}
+                </div>
                 <div className="flex gap-2">
                   <input
                     type="text"
-                    value={cfgStoreAddress}
-                    onChange={(e) => setCfgStoreAddress(e.target.value)}
-                    placeholder="Rua, número, cidade - UF"
-                    className="flex-1 rounded-lg border border-[#D4D4D8] bg-[#FAFAFA] px-3 py-2 text-sm text-[#0A0A0A] outline-none focus:border-[#2563EB] focus:bg-white"
+                    aria-label="Nova marca"
+                    placeholder="Ex.: Temakeria Express"
+                    value={newBrandInput}
+                    onChange={(e) => setNewBrandInput(e.target.value)}
+                    className="flex-1 rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-bg)] px-3 py-1.5 text-xs text-[var(--color-text-strong)]"
                   />
                   <button
                     type="button"
-                    onClick={handleSearchStoreAddress}
-                    disabled={searchingStoreAddress}
-                    className="inline-flex items-center gap-1 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-2 text-xs font-semibold text-[#2563EB] hover:bg-blue-100 disabled:opacity-50"
+                    onClick={() => {
+                      const val = newBrandInput.trim();
+                      if (!val || cfgBrands.includes(val)) return;
+                      setCfgBrands((prev) => [...prev, val]);
+                      setNewBrandInput('');
+                    }}
+                    className="rounded-lg border border-blue-200 bg-[var(--color-primary-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--color-primary)]"
                   >
-                    <Search className="h-3.5 w-3.5" />
-                    {searchingStoreAddress ? '...' : 'Buscar'}
+                    + Marca
                   </button>
                 </div>
-                {storeSuggestions.length > 0 && (
-                  <div className="mt-1.5 max-h-32 overflow-y-auto rounded-lg border border-[#E4E4E7] bg-white shadow-sm divide-y divide-[#F4F4F5]">
-                    {storeSuggestions.map((s, idx) => (
-                      <button
-                        type="button"
-                        key={idx}
-                        onClick={() => {
-                          setCfgStoreAddress(s.display_name);
-                          setCfgStoreLat(s.lat);
-                          setCfgStoreLng(s.lng);
-                          setStoreSuggestions([]);
-                        }}
-                        className="block w-full px-3 py-2 text-left text-xs text-[#0F172A] hover:bg-[#EFF6FF]"
-                      >
-                        🏪 {s.display_name}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-              <div className="grid grid-cols-2 gap-3">
+              </fieldset>
+
+              {/* INTEGRAÇÕES API & WEBHOOK */}
+              <fieldset className="space-y-2 rounded-xl border border-[var(--color-border)] p-3.5">
+                <legend className="px-1 text-xs font-bold text-[var(--color-text-strong)]">
+                  Integrações Externas (API & Webhook)
+                </legend>
+                <p className="text-[11px] text-[var(--color-text-muted)]">
+                  Endpoint para receber pedidos (iFood / Anota AI / Saipos / n8n):
+                </p>
+                <code className="block rounded-lg bg-[var(--color-surface-subtle)] px-3 py-2 font-mono text-[11px] text-[var(--color-primary)]">
+                  POST {typeof window !== 'undefined' ? window.location.origin : ''}/api/orders
+                </code>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#52525B]">
-                    Valor por KM (R$)
+                  <label htmlFor="cfg-webhook" className="mb-1 block text-xs font-semibold text-[var(--color-text-muted)]">
+                    Webhook de Saída (notifica o canal ao despachar/entregar)
                   </label>
                   <input
-                    type="number"
-                    step="0.10"
-                    value={cfgRatePerKm}
-                    onChange={(e) => setCfgRatePerKm(e.target.value)}
-                    className="w-full rounded-lg border border-[#D4D4D8] bg-[#FAFAFA] px-3 py-2 font-mono text-sm text-[#0A0A0A] outline-none focus:border-[#2563EB] focus:bg-white"
+                    id="cfg-webhook"
+                    type="url"
+                    placeholder="https://seu-n8n-ou-sistema.com/webhook/despacho"
+                    value={cfgWebhookUrl}
+                    onChange={(e) => setCfgWebhookUrl(e.target.value)}
+                    className="w-full rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-bg)] px-3 py-2 font-mono text-xs text-[var(--color-text-strong)]"
                   />
                 </div>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#52525B]">
-                    Taxa Mínima (R$)
-                  </label>
-                  <input
-                    type="number"
-                    step="0.50"
-                    value={cfgMinFee}
-                    onChange={(e) => setCfgMinFee(e.target.value)}
-                    className="w-full rounded-lg border border-[#D4D4D8] bg-[#FAFAFA] px-3 py-2 font-mono text-sm text-[#0A0A0A] outline-none focus:border-[#2563EB] focus:bg-white"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-[#52525B]">
-                  Regra de Cálculo de KM
-                </label>
-                <select
-                  value={cfgBillingMode}
-                  onChange={(e) =>
-                    setCfgBillingMode(e.target.value as BillingMode)
-                  }
-                  className="w-full rounded-lg border border-[#D4D4D8] bg-[#FAFAFA] px-3 py-2 text-sm text-[#0A0A0A] outline-none focus:border-[#2563EB] focus:bg-white"
-                >
-                  <option value="round_trip">Ida e Volta (KM total)</option>
-                  <option value="outbound_only">Somente Ida</option>
-                </select>
-              </div>
+              </fieldset>
+
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowSettingsModal(false)}
-                  className="rounded-lg border border-[#E4E4E7] bg-white px-4 py-2 text-xs font-semibold text-[#52525B]"
+                  className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2 text-xs font-semibold text-[var(--color-text-muted)]"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="rounded-lg bg-[#2563EB] px-5 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
+                  className="rounded-lg bg-[var(--color-primary)] px-5 py-2 text-xs font-semibold text-white hover:bg-[var(--color-primary-hover)]"
                 >
-                  Salvar Alterações
+                  Salvar Configurações
                 </button>
               </div>
             </form>
