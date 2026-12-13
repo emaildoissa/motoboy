@@ -155,7 +155,7 @@ export default function StoreDashboardPage() {
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showNewCourierModal, setShowNewCourierModal] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [simulatingDeliveryId, setSimulatingDeliveryId] = useState<string | null>(null);
+  const [simulatingIds, setSimulatingIds] = useState<string[]>([]);
   const [focusedDeliveryId, setFocusedDeliveryId] = useState<string | null>(null);
   const [plannedRoutes, setPlannedRoutes] = useState<
     Record<string, Array<{ lat: number; lng: number }>>
@@ -536,34 +536,31 @@ export default function StoreDashboardPage() {
     URL.revokeObjectURL(url);
   };
 
-  const handleSimulateDelivery = async (delivery: Delivery) => {
-    if (!state || !delivery.courier_id || simulatingDeliveryId) return;
-
-    simCancelledRef.current = false;
-    setSimulatingDeliveryId(delivery.id);
-    setFocusedDeliveryId(delivery.id);
+  const runSingleDeliverySimulation = async (
+    delivery: Delivery,
+    storeLat: number,
+    storeLng: number,
+    initialDelayMs = 0
+  ) => {
+    if (!delivery.courier_id) return;
+    setSimulatingIds((prev) =>
+      prev.includes(delivery.id) ? prev : [...prev, delivery.id]
+    );
 
     const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
     try {
+      if (initialDelayMs > 0) await sleep(initialDelayMs);
+      if (simCancelledRef.current) return;
+
       if (delivery.status === 'called') {
         await startDelivery(delivery.id);
         await loadState();
       }
 
       const [outboundRoute, returnRoute] = await Promise.all([
-        fetchOsrmRoute(
-          state.settings.store_lat,
-          state.settings.store_lng,
-          delivery.dest_lat,
-          delivery.dest_lng
-        ),
-        fetchOsrmRoute(
-          delivery.dest_lat,
-          delivery.dest_lng,
-          state.settings.store_lat,
-          state.settings.store_lng
-        ),
+        fetchOsrmRoute(storeLat, storeLng, delivery.dest_lat, delivery.dest_lng),
+        fetchOsrmRoute(delivery.dest_lat, delivery.dest_lng, storeLat, storeLng),
       ]);
 
       setPlannedRoutes((prev) => ({
@@ -580,7 +577,7 @@ export default function StoreDashboardPage() {
       const outboundPts = samplePoints(outboundRoute.coordinates, 12);
       const returnPts = samplePoints(returnRoute.coordinates, 12);
 
-      // Fase 1: IDA (sequencial, sem sobreposição de ticks)
+      // Fase 1: IDA pelas ruas reais
       if (delivery.status !== 'returning') {
         for (const pt of outboundPts) {
           if (simCancelledRef.current) return;
@@ -591,13 +588,13 @@ export default function StoreDashboardPage() {
             lng: pt.lng,
             phase: 'outbound',
           });
-          await sleep(320);
+          await sleep(360);
         }
 
         if (simCancelledRef.current) return;
         await markDelivered(delivery.id);
         await loadState();
-        await sleep(450);
+        await sleep(500);
       }
 
       // Fase 2: VOLTA para a loja
@@ -610,15 +607,151 @@ export default function StoreDashboardPage() {
           lng: pt.lng,
           phase: 'return',
         });
-        await sleep(320);
+        await sleep(360);
       }
 
       if (simCancelledRef.current) return;
       await completeReturnToStore(delivery.id);
-      playSuccessChime();
       await loadState();
     } finally {
-      setSimulatingDeliveryId(null);
+      setSimulatingIds((prev) => prev.filter((id) => id !== delivery.id));
+    }
+  };
+
+  const handleSimulateDelivery = async (delivery: Delivery) => {
+    if (!state || !delivery.courier_id || simulatingIds.includes(delivery.id)) return;
+    simCancelledRef.current = false;
+    setFocusedDeliveryId(delivery.id);
+    await runSingleDeliverySimulation(
+      delivery,
+      state.settings.store_lat,
+      state.settings.store_lng,
+      0
+    );
+    if (!simCancelledRef.current) playSuccessChime();
+  };
+
+  /**
+   * Simula uma operação real de Dark Kitchen com 4 entregas simultâneas
+   * (iFood, Anota AI, 99Food e Saipos) andando ao mesmo tempo no mapa!
+   */
+  const handleSimulateFullOperation = async () => {
+    if (!state) return;
+
+    if (simulatingIds.length > 0) {
+      simCancelledRef.current = true;
+      setSimulatingIds([]);
+      return;
+    }
+
+    simCancelledRef.current = false;
+    const storeLat = state.settings.store_lat;
+    const storeLng = state.settings.store_lng;
+    const brands =
+      state.settings.brands.length > 0 ? state.settings.brands : DEFAULT_BRANDS;
+
+    // 1. Garante 4 motoboys disponíveis (reutiliza existentes e cria os faltantes)
+    let availableCouriers = state.couriers.filter(
+      (c) => c.status === 'in_queue' || c.status === 'offline'
+    );
+
+    const demoPool = [
+      { name: 'Carlos Silva', phone: '51998881111', plate: 'ABC-1D23', pin: '1111' },
+      { name: 'Rafael Costa', phone: '51998882222', plate: 'DEF-4E56', pin: '2222' },
+      { name: 'Diego Oliveira', phone: '51998883333', plate: 'GHI-7F89', pin: '3333' },
+      { name: 'Bruno Santos', phone: '51998884444', plate: 'JKL-0G12', pin: '4444' },
+    ];
+
+    for (let i = 0; availableCouriers.length < 4 && i < demoPool.length; i++) {
+      const candidate = demoPool[i];
+      if (!state.couriers.some((c) => c.name === candidate.name)) {
+        const created = await addCourier(candidate);
+        availableCouriers = [...availableCouriers, created];
+      }
+    }
+
+    const chosenCouriers = availableCouriers.slice(0, 4);
+    for (const c of chosenCouriers) {
+      if (c.status === 'offline') {
+        await setCourierQueueStatus(c.id, 'in_queue', {
+          lat: storeLat,
+          lng: storeLng,
+        });
+      }
+    }
+
+    // 2. Cria e despacha 4 pedidos em 4 direções diferentes (1 de cada canal)
+    const scenarios: Array<{
+      channel: OrderSourceChannel;
+      customer: string;
+      address: string;
+      dLat: number;
+      dLng: number;
+    }> = [
+      {
+        channel: 'ifood',
+        customer: 'Camila Rodrigues',
+        address: 'Zona Norte • Av. Central, 420',
+        dLat: 0.022,
+        dLng: 0.014,
+      },
+      {
+        channel: 'anota_ai',
+        customer: 'Gabriel Martins',
+        address: 'Zona Leste • Rua das Flores, 815',
+        dLat: -0.012,
+        dLng: 0.026,
+      },
+      {
+        channel: '99food',
+        customer: 'Juliana Pereira',
+        address: 'Zona Sul • Av. Independência, 640',
+        dLat: -0.025,
+        dLng: -0.015,
+      },
+      {
+        channel: 'saipos',
+        customer: 'Pedro Henrique',
+        address: 'Zona Oeste • Rua 7 de Setembro, 305',
+        dLat: 0.016,
+        dLng: -0.024,
+      },
+    ];
+
+    const createdDeliveries: Delivery[] = [];
+    for (let i = 0; i < chosenCouriers.length; i++) {
+      const sc = scenarios[i];
+      const courier = chosenCouriers[i];
+      const code = `#${CHANNEL_META[sc.channel].prefix}-${Math.floor(
+        1000 + Math.random() * 8999
+      )}`;
+      const del = await dispatchDelivery({
+        courierId: courier.id,
+        customerName: sc.customer,
+        customerPhone: '51999990000',
+        destinationAddress: sc.address,
+        destLat: storeLat + sc.dLat,
+        destLng: storeLng + sc.dLng,
+        sourceChannel: sc.channel,
+        brandName: brands[i % brands.length],
+        externalOrderId: code,
+        notes: 'Simulação simultânea multi-canal',
+      });
+      createdDeliveries.push(del);
+    }
+
+    setRightTab('deliveries');
+    await loadState();
+
+    // 3. Roda as 4 motos simultaneamente no mapa (com início escalonado)
+    await Promise.all(
+      createdDeliveries.map((del, idx) =>
+        runSingleDeliverySimulation(del, storeLat, storeLng, idx * 650)
+      )
+    );
+
+    if (!simCancelledRef.current) {
+      playSuccessChime();
     }
   };
 
@@ -976,14 +1109,30 @@ export default function StoreDashboardPage() {
               {/* ABA 1: FILA DE PEDIDOS MULTI-CANAL (FIFO) */}
               {rightTab === 'orders' ? (
                 <>
-                  <button
-                    type="button"
-                    onClick={handleSimulateIncomingOrder}
-                    className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-blue-300 bg-[var(--color-primary-soft)] py-2.5 text-xs font-semibold text-[var(--color-primary)] transition hover:bg-blue-100"
-                  >
-                    <Sparkles className="h-4 w-4" aria-hidden="true" />
-                    Simular Pedido Chegando (iFood / Anota AI / 99)
-                  </button>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <button
+                      type="button"
+                      onClick={handleSimulateIncomingOrder}
+                      className="flex items-center justify-center gap-1.5 rounded-lg border border-dashed border-blue-300 bg-[var(--color-primary-soft)] py-2 text-[11px] font-semibold text-[var(--color-primary)] transition hover:bg-blue-100"
+                    >
+                      <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                      +1 Pedido (Fila)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleSimulateFullOperation}
+                      className={`flex items-center justify-center gap-1.5 rounded-lg border py-2 text-[11px] font-semibold transition ${
+                        simulatingIds.length > 0
+                          ? 'border-red-200 bg-[var(--color-danger-soft)] text-[var(--color-danger)] hover:bg-red-100'
+                          : 'border-emerald-200 bg-[var(--color-success-soft)] text-[var(--color-success)] hover:bg-emerald-100'
+                      }`}
+                    >
+                      <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                      {simulatingIds.length > 0
+                        ? `Parar (${simulatingIds.length} ativas)`
+                        : 'Simular 4 Entregas'}
+                    </button>
+                  </div>
 
                   {pendingOrders.length === 0 ? (
                     <p className="rounded-xl border border-dashed border-[var(--color-border-strong)] bg-[var(--color-bg)] p-6 text-center text-xs text-[var(--color-text-muted)]">
@@ -1193,7 +1342,7 @@ export default function StoreDashboardPage() {
                         (c) => c.id === del.courier_id
                       );
                       const ch = CHANNEL_META[del.source_channel] || CHANNEL_META.manual;
-                      const isSimulating = simulatingDeliveryId === del.id;
+                      const isSimulating = simulatingIds.includes(del.id);
                       return (
                         <li key={del.id}>
                           <article
@@ -1308,7 +1457,7 @@ export default function StoreDashboardPage() {
                                 onClick={async (e) => {
                                   e.stopPropagation();
                                   simCancelledRef.current = true;
-                                  setSimulatingDeliveryId(null);
+                                  setSimulatingIds([]);
                                   await cancelDelivery(del.id);
                                   await loadState();
                                 }}
