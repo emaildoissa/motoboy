@@ -14,6 +14,7 @@ import {
   MessageCircle,
   Navigation,
   Play,
+  Plug,
   Plus,
   Radio,
   RotateCcw,
@@ -35,13 +36,16 @@ import {
   cancelDelivery,
   completeReturnToStore,
   deleteCourier,
+  deleteIntegration,
   dispatchDelivery,
   enqueueOrder,
   fetchAppState,
+  fetchIntegrations,
   isSupabaseConfigured,
   markDelivered,
   recordCourierPosition,
   resetDemoData,
+  saveIntegration,
   setCourierQueueStatus,
   startDelivery,
   subscribeAppState,
@@ -58,8 +62,10 @@ import {
 import { playCallAlert, playSuccessChime } from '@/lib/sound';
 import {
   BillingMode,
+  ChannelIntegration,
   Courier,
   Delivery,
+  IntegrationProvider,
   OrderSourceChannel,
   PriceTier,
   PricingMode,
@@ -154,6 +160,15 @@ export default function StoreDashboardPage() {
   const [showFinanceModal, setShowFinanceModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showNewCourierModal, setShowNewCourierModal] = useState(false);
+  const [showIntegrationsModal, setShowIntegrationsModal] = useState(false);
+  const [integrations, setIntegrations] = useState<ChannelIntegration[]>([]);
+  const [intBrand, setIntBrand] = useState('');
+  const [intProvider, setIntProvider] = useState<IntegrationProvider>('saipos_opendelivery');
+  const [intClientId, setIntClientId] = useState('');
+  const [intClientSecret, setIntClientSecret] = useState('');
+  const [intMerchantId, setIntMerchantId] = useState('');
+  const [intCallbackUrl, setIntCallbackUrl] = useState('');
+  const [intFeedback, setIntFeedback] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [simulatingIds, setSimulatingIds] = useState<string[]>([]);
   const [focusedDeliveryId, setFocusedDeliveryId] = useState<string | null>(null);
@@ -755,6 +770,74 @@ export default function StoreDashboardPage() {
     }
   };
 
+  const handleOpenIntegrations = async () => {
+    setIntBrand(state?.settings.brands[0] || state?.settings.store_name || 'Loja Principal');
+    setIntFeedback('');
+    const list = await fetchIntegrations();
+    setIntegrations(list);
+    setShowIntegrationsModal(true);
+  };
+
+  const handleSaveIntegration = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await saveIntegration({
+      brand_name: intBrand || 'Loja Principal',
+      provider: intProvider,
+      client_id: intClientId.trim(),
+      client_secret: intClientSecret.trim(),
+      merchant_id: intMerchantId.trim(),
+      callback_url: intCallbackUrl.trim(),
+    });
+    setIntClientId('');
+    setIntClientSecret('');
+    setIntMerchantId('');
+    setIntCallbackUrl('');
+    const list = await fetchIntegrations();
+    setIntegrations(list);
+    setIntFeedback('Integração salva com sucesso!');
+  };
+
+  const handleTestSaiposWebhook = async () => {
+    setIntFeedback('Enviando payload Open Delivery para /api/integrations/saipos/webhook...');
+    const res = await fetch('/api/integrations/saipos/webhook', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        orderId: `SP-${Math.floor(1000 + Math.random() * 8999)}`,
+        merchant: { name: state?.settings.brands[0] || 'Saipos Principal' },
+        customer: { name: 'Teste Saipos Open Delivery', phone: { number: '51999998888' } },
+        deliveryAddress: {
+          formattedAddress: state?.settings.store_address || 'Av. Paulista, 1500',
+          coordinates: {
+            latitude: (state?.settings.store_lat ?? -23.5614) + 0.018,
+            longitude: (state?.settings.store_lng ?? -46.6558) + 0.015,
+          },
+        },
+        notes: 'Payload oficial padrão Open Delivery (Abrasel)',
+      }),
+    });
+    if (res.ok) {
+      setIntFeedback('✓ Pedido recebido pelo conector nativo Saipos/Open Delivery e colocado na fila!');
+      setRightTab('orders');
+      await loadState();
+    } else {
+      const err = await res.json().catch(() => ({}));
+      setIntFeedback(`Erro: ${err.error || res.status}`);
+    }
+  };
+
+  const handleSyncIfoodNow = async () => {
+    setIntFeedback('Consultando polling oficial do iFood...');
+    const res = await fetch('/api/integrations/ifood/sync', { method: 'POST' });
+    const data = await res.json().catch(() => ({}));
+    setIntFeedback(
+      data.errors?.length
+        ? `Aviso: ${data.errors.join(' | ')}`
+        : `✓ Sincronização iFood concluída (${data.synced || 0} novos pedidos).`
+    );
+    await loadState();
+  };
+
   const handleOpenSettings = () => {
     if (!state) return;
     setCfgStoreName(state.settings.store_name);
@@ -892,6 +975,15 @@ export default function StoreDashboardPage() {
             >
               <UserPlus className="h-4 w-4 text-[var(--color-primary)]" aria-hidden="true" />
               Motoboy
+            </button>
+
+            <button
+              type="button"
+              onClick={handleOpenIntegrations}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-xs font-semibold text-[var(--color-text)] transition hover:bg-[var(--color-surface-subtle)]"
+            >
+              <Plug className="h-4 w-4 text-[var(--color-return)]" aria-hidden="true" />
+              <span>Integrações</span>
             </button>
 
             <button
@@ -2269,6 +2361,222 @@ export default function StoreDashboardPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: INTEGRAÇÕES NATIVAS (SAIPOS OPEN DELIVERY, IFOOD, ANOTA AI) */}
+      {showIntegrationsModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="integrations-title"
+          className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs"
+        >
+          <div className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-xl">
+            <header className="flex items-center justify-between border-b border-[var(--color-border)] pb-3">
+              <div>
+                <h2 id="integrations-title" className="text-base font-bold text-[var(--color-text-strong)]">
+                  Conectores Nativos (Zero Terceiros)
+                </h2>
+                <p className="text-xs text-[var(--color-text-muted)]">
+                  Saipos (Open Delivery), iFood Developer e Anota AI v2 direto no seu servidor
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Fechar integrações"
+                onClick={() => setShowIntegrationsModal(false)}
+                className="text-[var(--color-text-muted)] hover:text-[var(--color-text-strong)]"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </header>
+
+            <div className="mt-4 space-y-4">
+              {/* Endpoints Oficiais Prontos */}
+              <section className="space-y-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3.5">
+                <h3 className="text-xs font-bold text-[var(--color-text-strong)]">
+                  Webhooks Nativos do Seu Sistema (copie e cole nos portais oficiais)
+                </h3>
+                <div className="space-y-1.5 font-mono text-[11px]">
+                  <p className="rounded-lg bg-[var(--color-surface)] px-2.5 py-1.5 border border-[var(--color-border)]">
+                    <strong className="text-[var(--color-return)]">Saipos / Open Delivery:</strong>{' '}
+                    {typeof window !== 'undefined' ? window.location.origin : ''}/api/integrations/saipos/webhook
+                  </p>
+                  <p className="rounded-lg bg-[var(--color-surface)] px-2.5 py-1.5 border border-[var(--color-border)]">
+                    <strong className="text-[var(--color-primary)]">Anota AI v2:</strong>{' '}
+                    {typeof window !== 'undefined' ? window.location.origin : ''}/api/integrations/anota-ai/webhook
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={handleTestSaiposWebhook}
+                    className="rounded-lg border border-purple-200 bg-purple-50 px-3 py-1.5 text-xs font-semibold text-[var(--color-return)] hover:bg-purple-100"
+                  >
+                    Testar Webhook Saipos (Open Delivery) Agora
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSyncIfoodNow}
+                    className="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
+                  >
+                    Rodar Polling iFood Agora
+                  </button>
+                </div>
+                {intFeedback && (
+                  <p role="status" className="text-xs font-semibold text-[var(--color-success)]">
+                    {intFeedback}
+                  </p>
+                )}
+              </section>
+
+              {/* Cadastrar Nova Credencial por Marca/CNPJ */}
+              <form
+                onSubmit={handleSaveIntegration}
+                className="space-y-3 rounded-xl border border-[var(--color-border)] p-3.5"
+              >
+                <h3 className="text-xs font-bold text-[var(--color-text-strong)]">
+                  Conectar Credenciais Oficiais por Marca / CNPJ
+                </h3>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="int-provider" className="mb-1 block text-xs font-semibold text-[var(--color-text-muted)]">
+                      Plataforma
+                    </label>
+                    <select
+                      id="int-provider"
+                      value={intProvider}
+                      onChange={(e) => setIntProvider(e.target.value as IntegrationProvider)}
+                      className="w-full rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-bg)] px-3 py-2 text-xs text-[var(--color-text-strong)]"
+                    >
+                      <option value="saipos_opendelivery">Saipos (Open Delivery)</option>
+                      <option value="ifood">iFood Developer</option>
+                      <option value="anota_ai">Anota AI (v2)</option>
+                      <option value="99food">99Food</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="int-brand" className="mb-1 block text-xs font-semibold text-[var(--color-text-muted)]">
+                      Marca / CNPJ
+                    </label>
+                    <select
+                      id="int-brand"
+                      value={intBrand}
+                      onChange={(e) => setIntBrand(e.target.value)}
+                      className="w-full rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-bg)] px-3 py-2 text-xs text-[var(--color-text-strong)]"
+                    >
+                      {state.settings.brands.map((b) => (
+                        <option key={b} value={b}>
+                          {b}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="int-cid" className="mb-1 block text-xs font-semibold text-[var(--color-text-muted)]">
+                      Client ID
+                    </label>
+                    <input
+                      id="int-cid"
+                      type="text"
+                      placeholder="OAuth Client ID"
+                      value={intClientId}
+                      onChange={(e) => setIntClientId(e.target.value)}
+                      className="w-full rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-bg)] px-3 py-2 font-mono text-xs text-[var(--color-text-strong)]"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="int-csec" className="mb-1 block text-xs font-semibold text-[var(--color-text-muted)]">
+                      Client Secret
+                    </label>
+                    <input
+                      id="int-csec"
+                      type="password"
+                      placeholder="OAuth Client Secret"
+                      value={intClientSecret}
+                      onChange={(e) => setIntClientSecret(e.target.value)}
+                      className="w-full rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-bg)] px-3 py-2 font-mono text-xs text-[var(--color-text-strong)]"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="int-mid" className="mb-1 block text-xs font-semibold text-[var(--color-text-muted)]">
+                      Merchant ID / x-page-id
+                    </label>
+                    <input
+                      id="int-mid"
+                      type="text"
+                      placeholder="ID da loja no canal"
+                      value={intMerchantId}
+                      onChange={(e) => setIntMerchantId(e.target.value)}
+                      className="w-full rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-bg)] px-3 py-2 font-mono text-xs text-[var(--color-text-strong)]"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="int-cb" className="mb-1 block text-xs font-semibold text-[var(--color-text-muted)]">
+                      Callback URL (Open Delivery / Saipos)
+                    </label>
+                    <input
+                      id="int-cb"
+                      type="url"
+                      placeholder="https://..."
+                      value={intCallbackUrl}
+                      onChange={(e) => setIntCallbackUrl(e.target.value)}
+                      className="w-full rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-bg)] px-3 py-2 font-mono text-xs text-[var(--color-text-strong)]"
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  className="rounded-lg bg-[var(--color-primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--color-primary-hover)]"
+                >
+                  Salvar Conector
+                </button>
+              </form>
+
+              {/* Lista de Conectores Salvos */}
+              {integrations.length > 0 && (
+                <ul className="space-y-2">
+                  {integrations.map((item) => (
+                    <li
+                      key={item.id}
+                      className="flex items-center justify-between rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-2.5 text-xs"
+                    >
+                      <div>
+                        <strong className="text-[var(--color-text-strong)]">
+                          {item.brand_name}
+                        </strong>{' '}
+                        • <span className="font-mono text-[var(--color-primary)]">{item.provider}</span>
+                        {item.merchant_id && (
+                          <span className="ml-2 font-mono text-[11px] text-[var(--color-text-muted)]">
+                            ID: {item.merchant_id}
+                          </span>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        aria-label="Remover integração"
+                        onClick={async () => {
+                          await deleteIntegration(item.id);
+                          setIntegrations(await fetchIntegrations());
+                        }}
+                        className="rounded-md p-1.5 text-[var(--color-text-muted)] hover:bg-[var(--color-danger-soft)] hover:text-[var(--color-danger)]"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </div>
         </div>
       )}

@@ -83,6 +83,25 @@ export interface Delivery {
   completed_at: string | null;
 }
 
+export type IntegrationProvider =
+  | 'saipos_opendelivery'
+  | 'ifood'
+  | 'anota_ai'
+  | '99food';
+
+export interface ChannelIntegration {
+  id: string;
+  brand_name: string;
+  provider: IntegrationProvider;
+  enabled: boolean;
+  client_id: string;
+  client_secret: string;
+  merchant_id: string;
+  callback_url: string;
+  last_sync_at: string | null;
+  created_at: string;
+}
+
 export interface LocationPoint {
   id: number | string;
   delivery_id: string;

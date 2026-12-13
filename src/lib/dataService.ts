@@ -1,9 +1,11 @@
 'use client';
 
 import {
+  ChannelIntegration,
   Courier,
   CourierStatus,
   Delivery,
+  IntegrationProvider,
   LocationPoint,
   OrderSourceChannel,
   StoreSettings,
@@ -602,6 +604,17 @@ export async function assignPendingOrderToCourier(
       { ...delivery, status: 'called', courier_id: courierId },
       courier?.name
     );
+    if (typeof window !== 'undefined') {
+      fetch('/api/integrations/dispatch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          deliveryId,
+          event: 'DISPATCHED',
+          courierName: courier?.name,
+        }),
+      }).catch(() => {});
+    }
     return;
   }
 
@@ -1031,6 +1044,38 @@ export async function deleteCourier(courierId: string): Promise<void> {
   const state = readLocalState();
   state.couriers = state.couriers.filter((c) => c.id !== courierId);
   writeLocalState(state);
+}
+
+export async function fetchIntegrations(): Promise<ChannelIntegration[]> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return [];
+  const { data } = await supabase
+    .from('channel_integrations')
+    .select('*')
+    .order('created_at', { ascending: true });
+  return (data as ChannelIntegration[]) || [];
+}
+
+export async function saveIntegration(payload: {
+  brand_name: string;
+  provider: IntegrationProvider;
+  client_id: string;
+  client_secret: string;
+  merchant_id: string;
+  callback_url: string;
+}): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return;
+  await supabase.from('channel_integrations').insert({
+    ...payload,
+    enabled: true,
+  });
+}
+
+export async function deleteIntegration(id: string): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return;
+  await supabase.from('channel_integrations').delete().eq('id', id);
 }
 
 export { isSupabaseConfigured };
